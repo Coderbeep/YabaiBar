@@ -1,138 +1,33 @@
 #!/bin/bash
 # Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
-# Build YabaiBar using the inherited AeroSpaceBar Xcode scheme.
+set -euo pipefail
 
-set -e
-
-# Prefer the full Xcode toolchain when xcode-select currently points at the
-# standalone Command Line Tools installation.
-if [ -z "${DEVELOPER_DIR:-}" ] && [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
-    export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
-fi
-
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
-
-# Project paths
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-XCODEPROJ="$PROJECT_ROOT/AeroSpaceBar.xcodeproj"
-
-# Default values
-CONFIGURATION="Release"
-CLEAN=false
-
-# Usage information
 usage() {
-    cat << EOF
-Usage: $(basename "$0") [options]
-
-Build YabaiBar using xcodebuild
-
-Options:
-    -c, --configuration <config>  Build configuration (Debug or Release, default: Release)
-    --clean                       Clean before building
-    -h, --help                    Show this help message
-
-Examples:
-    $(basename "$0")                     # Build Release configuration
-    $(basename "$0") -c Debug            # Build Debug configuration
-    $(basename "$0") --clean             # Clean and build Release
-    $(basename "$0") --clean -c Debug    # Clean and build Debug
-EOF
+    echo "Usage: $0 [-c|--configuration Debug|Release] [--clean] [-h|--help]"
 }
 
-# Parse command line arguments
-while [[ $# -gt 0 ]]; do
-    case $1 in
+configuration=Release
+actions=()
+while (( $# )); do
+    case "$1" in
         -c|--configuration)
-            CONFIGURATION="$2"
-            shift 2
-            ;;
-        --clean)
-            CLEAN=true
-            shift
-            ;;
-        -h|--help)
-            usage
-            exit 0
-            ;;
-        *)
-            echo -e "${RED}Error: Unknown option: $1${NC}" >&2
-            usage
-            exit 1
-            ;;
+            case "${2:-}" in
+                Debug|Release) configuration="$2" ;;
+                *) usage >&2; exit 2 ;;
+            esac
+            shift 2 ;;
+        --clean) actions=(clean); shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
     esac
 done
+actions+=(build)
 
-# Validate configuration
-if [ "$CONFIGURATION" != "Debug" ] && [ "$CONFIGURATION" != "Release" ]; then
-    echo -e "${RED}Error: Configuration must be 'Debug' or 'Release'${NC}" >&2
-    exit 1
+if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
+    export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
 
-# Check if Xcode project exists
-if [ ! -d "$XCODEPROJ" ]; then
-    echo -e "${RED}Error: Xcode project not found at $XCODEPROJ${NC}" >&2
-    exit 1
-fi
-
-echo -e "${BLUE}========================================${NC}"
-echo -e "${BLUE}Building YabaiBar${NC}"
-echo -e "${BLUE}========================================${NC}"
-echo -e "Configuration: ${GREEN}$CONFIGURATION${NC}"
-echo -e "Clean build:   ${GREEN}$CLEAN${NC}"
-echo ""
-
-# Change to project root
-cd "$PROJECT_ROOT"
-
-# Clean if requested
-if [ "$CLEAN" = true ]; then
-    echo -e "${BLUE}Cleaning build artifacts...${NC}"
-    xcodebuild -project "$XCODEPROJ" \
-        -scheme AeroSpaceBar \
-        -configuration "$CONFIGURATION" \
-        -derivedDataPath "$PROJECT_ROOT/build" \
-        clean
-    echo -e "${GREEN}✓ Clean complete${NC}"
-    echo ""
-fi
-
-# Build
-echo -e "${BLUE}Building YabaiBar ($CONFIGURATION)...${NC}"
-xcodebuild -project "$XCODEPROJ" \
-    -scheme AeroSpaceBar \
-    -configuration "$CONFIGURATION" \
-    -derivedDataPath "$PROJECT_ROOT/build" \
-    build
-
-BUILD_EXIT_CODE=$?
-
-if [ $BUILD_EXIT_CODE -eq 0 ]; then
-    echo ""
-    echo -e "${GREEN}✓ Build successful${NC}"
-    
-    # Determine build output path
-    if [ "$CONFIGURATION" = "Release" ]; then
-        APP_PATH="$PROJECT_ROOT/build/Build/Products/Release/YabaiBar.app"
-    else
-        APP_PATH="$PROJECT_ROOT/build/Build/Products/Debug/YabaiBar.app"
-    fi
-    
-    if [ -d "$APP_PATH" ]; then
-        echo -e "${GREEN}App bundle: $APP_PATH${NC}"
-    else
-        echo -e "${YELLOW}⚠ App bundle not found at expected path: $APP_PATH${NC}"
-    fi
-    
-    exit 0
-else
-    echo ""
-    echo -e "${RED}✗ Build failed${NC}"
-    exit 1
-fi
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+xcodebuild -project AeroSpaceBar.xcodeproj -scheme AeroSpaceBar \
+    -configuration "$configuration" -derivedDataPath "$PWD/build" "${actions[@]}"
+echo "Built $PWD/build/Build/Products/$configuration/YabaiBar.app"
