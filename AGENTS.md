@@ -9,7 +9,7 @@ YabaiBar is a local macOS menu-bar app for yabai. Keep the code proportional to 
 - Format changed Swift files with `swiftformat` and lint with `swiftlint lint --no-cache`.
 - Update `README.md` when features, dependencies, or project layout change.
 
-Use Xcode 16 or later and Swift 6.2. The app target is still named `AeroSpaceBar` in `AeroSpaceBar.xcodeproj` for compatibility; the product is `YabaiBar.app`.
+Use full Xcode with Swift 6.2 or later. The app target is still named `AeroSpaceBar` in `AeroSpaceBar.xcodeproj` for compatibility; the product is `YabaiBar.app`.
 
 ## Design constraints
 
