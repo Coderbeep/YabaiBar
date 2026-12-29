@@ -18,8 +18,6 @@ Packages/*/Package.resolved
 .DS_Store
 .idea/
 .vscode/
-.claude/worktrees/
-.antigravitycli/
 *.log
 *.swp
 *.bak

@@ -19,11 +19,10 @@ import SwiftUI
 /// ## Usage
 /// ```swift
 /// MenuItemView(
-///     title: "Settings...",
-///     systemImage: "gear",
-///     keyboardShortcut: ","
+///     title: "About YabaiBar",
+///     systemImage: "info.circle"
 /// ) {
-///     openSettings()
+///     showAboutWindow()
 /// }
 /// ```
 struct MenuItemView: View {
@@ -153,11 +152,11 @@ private struct ConditionalKeyboardShortcut: ViewModifier {
 #Preview {
     VStack {
         MenuItemView(
-            title: "Settings",
-            systemImage: "gear",
-            keyboardShortcut: ","
+            title: "Quit YabaiBar",
+            systemImage: "power",
+            keyboardShortcut: "q"
         ) {
-            Logger.debug("Settings tapped", category: Logger.userInterface)
+            Logger.debug("Quit tapped", category: Logger.userInterface)
         }
 
         MenuDivider(identifier: "1")

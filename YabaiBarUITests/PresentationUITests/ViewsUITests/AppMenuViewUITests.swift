@@ -6,7 +6,6 @@ import XCTest
 /// UI tests for AppMenuView.
 ///
 /// These tests verify the app menu UI including:
-/// - Settings link display and interaction
 /// - About button display and interaction
 /// - Quit button display and interaction
 /// - About window display
@@ -51,31 +50,6 @@ final class AppMenuViewUITests: XCTestCase {
         )
     }
 
-    func testSettingsLinkDisplay() {
-        guard let app else {
-            XCTFail("XCUIApplication should be initialized")
-            return
-        }
-
-        // Given the app is running
-        // When menu is displayed (via menu bar click)
-        // Then Settings link should be visible
-
-        // Note: Menu bar interaction is limited in UI tests
-        // Settings can be accessed via Cmd+, shortcut
-        app.typeKey(",", modifierFlags: .command)
-        sleep(1)
-
-        let state = app.state
-        expect(state == .runningForeground || state == .runningBackground).to(
-            beTrue(),
-            description: "Settings link should be accessible"
-        )
-
-        app.typeKey("w", modifierFlags: .command)
-        sleep(1)
-    }
-
     func testAboutButtonDisplay() {
         guard let app else {
             XCTFail("XCUIApplication should be initialized")
@@ -111,29 +85,6 @@ final class AppMenuViewUITests: XCTestCase {
     }
 
     // MARK: - Interaction Tests
-
-    func testSettingsLinkInteraction() {
-        guard let app else {
-            XCTFail("XCUIApplication should be initialized")
-            return
-        }
-
-        // Given the app is running
-        // When Settings is accessed (via keyboard shortcut)
-        app.typeKey(",", modifierFlags: .command)
-        sleep(1)
-
-        // Then Settings window should open
-        let state = app.state
-        expect(state == .runningForeground || state == .runningBackground).to(
-            beTrue(),
-            description: "Settings link should open settings window"
-        )
-
-        // Cleanup
-        app.typeKey("w", modifierFlags: .command)
-        sleep(1)
-    }
 
     func testAboutButtonInteraction() {
         guard let app else {

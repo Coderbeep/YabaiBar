@@ -1,5 +1,4 @@
 {
-  "originHash" : "27300780f6ab1a3280ff87a5e64e98de1105cd061439136229999a1534d272d0",
   "pins" : [
     {
       "identity" : "asyncfilemonitor",
@@ -29,15 +28,6 @@
       }
     },
     {
-      "identity" : "modifiedcopymacro",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/WilhelmOks/ModifiedCopyMacro.git",
-      "state" : {
-        "revision" : "4785adc7741df319b0ff5ac39f1d048067bba7fa",
-        "version" : "2.1.2"
-      }
-    },
-    {
       "identity" : "nimble",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Quick/Nimble.git",
@@ -56,15 +46,6 @@
       }
     },
     {
-      "identity" : "swift-syntax",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/swiftlang/swift-syntax.git",
-      "state" : {
-        "revision" : "0687f71944021d616d34d922343dcef086855920",
-        "version" : "600.0.1"
-      }
-    },
-    {
       "identity" : "tomlkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/LebJe/TOMLKit.git",
@@ -74,5 +55,5 @@
       }
     }
   ],
-  "version" : 3
+  "version" : 2
 }

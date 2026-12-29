@@ -73,27 +73,6 @@ final class YabaiBarAppUITests: XCTestCase {
         expect(state == .runningForeground || state == .runningBackground).to(beTrue())
     }
 
-    // MARK: - Settings Access Tests
-
-    @MainActor
-    func testSettingsSceneAccess() {
-        guard let app else {
-            XCTFail("App should be initialized")
-            return
-        }
-
-        // Given the app is launched
-        // When attempting to open settings via keyboard shortcut
-        app.typeKey(",", modifierFlags: .command)
-
-        // Wait for settings window
-        sleep(1)
-
-        // Then settings window should be accessible
-        let settingsWindows = app.windows.matching(identifier: "SettingsWindow")
-        expect(settingsWindows.count) > 0
-    }
-
     // MARK: - Window Tests
 
     func testAppIconDisplay() {
@@ -116,46 +95,6 @@ final class YabaiBarAppUITests: XCTestCase {
         // Given the app is launched
         // Then the app should request or have necessary permissions
         // Note: Permissions testing is limited in UI tests
-        let state = app.state
-        expect(state == .runningForeground || state == .runningBackground).to(beTrue())
-    }
-
-    // MARK: - Memory and Performance Tests
-
-    @MainActor
-    func testAppMemoryStability() {
-        guard let app else {
-            XCTFail("App should be initialized")
-            return
-        }
-
-        // Given the app is launched
-        // When performing basic operations
-        for _ in 0 ..< 5 {
-            app.typeKey(",", modifierFlags: .command) // Open settings
-            sleep(1)
-            app.typeKey("w", modifierFlags: .command) // Close window
-            sleep(1)
-        }
-
-        // Then the app should still be running stably
-        let state = app.state
-        expect(state == .runningForeground || state == .runningBackground).to(beTrue())
-    }
-
-    @MainActor
-    func testAppRespondsToKeyboardShortcuts() {
-        guard let app else {
-            XCTFail("App should be initialized")
-            return
-        }
-
-        // Given the app is launched
-        // When using keyboard shortcut
-        app.typeKey(",", modifierFlags: .command)
-        sleep(1)
-
-        // Then the app should respond
         let state = app.state
         expect(state == .runningForeground || state == .runningBackground).to(beTrue())
     }

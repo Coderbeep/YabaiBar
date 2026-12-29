@@ -12,7 +12,9 @@ public final class DependencyContainer {
     /// The shared instance of the dependency container.
     public static let shared = DependencyContainer()
 
-    private init() { }
+    private init() {
+        UserDefaultsKeys.migrateLegacyPreferences()
+    }
 
     private lazy var configurationGateway = ConfigurationRepository()
     private lazy var spacesGateway = YabaiRepository(

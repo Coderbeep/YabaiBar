@@ -31,8 +31,7 @@ struct AboutView: View {
             name: "Swift Collections",
             license: "Apache 2.0 with Swift exception",
             fileName: "SwiftCollections"
-        ),
-        LicenseItem(name: "ModifiedCopyMacro", license: "MIT", fileName: "ModifiedCopyMacro-MIT")
+        )
     ]
 
     var body: some View {
