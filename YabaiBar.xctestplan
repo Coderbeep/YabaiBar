@@ -11,9 +11,9 @@
   "defaultOptions" : {
     "performanceAntipatternCheckerEnabled" : true,
     "targetForVariableExpansion" : {
-      "containerPath" : "container:AeroSpaceBar.xcodeproj",
+      "containerPath" : "container:YabaiBar.xcodeproj",
       "identifier" : "C10E2F892D41235900AC957C",
-      "name" : "AeroSpaceBar"
+      "name" : "YabaiBar"
     }
   },
   "testTargets" : [
@@ -41,9 +41,9 @@
     {
       "parallelizable" : true,
       "target" : {
-        "containerPath" : "container:AeroSpaceBar.xcodeproj",
+        "containerPath" : "container:YabaiBar.xcodeproj",
         "identifier" : "1AB620202ED229940040A2F2",
-        "name" : "AeroSpaceBarUITests"
+        "name" : "YabaiBarUITests"
       }
     }
   ],

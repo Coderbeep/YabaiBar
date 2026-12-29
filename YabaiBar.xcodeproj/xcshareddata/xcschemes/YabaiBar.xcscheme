@@ -16,8 +16,8 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "C10E2F892D41235900AC957C"
                BuildableName = "YabaiBar.app"
-               BlueprintName = "AeroSpaceBar"
-               ReferencedContainer = "container:AeroSpaceBar.xcodeproj">
+               BlueprintName = "YabaiBar"
+               ReferencedContainer = "container:YabaiBar.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -34,26 +34,26 @@
             BlueprintIdentifier = "1A09D23C2E98F4C500924EE7"
             BuildableName = "Domain"
             BlueprintName = "Domain"
-            ReferencedContainer = "container:AeroSpaceBar.xcodeproj">
+            ReferencedContainer = "container:YabaiBar.xcodeproj">
          </BuildableReference>
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "1A09D25D2E98F4D100924EE7"
             BuildableName = "Presentation"
             BlueprintName = "Presentation"
-            ReferencedContainer = "container:AeroSpaceBar.xcodeproj">
+            ReferencedContainer = "container:YabaiBar.xcodeproj">
          </BuildableReference>
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "1A09D2222E98F46C00924EE7"
             BuildableName = "Data"
             BlueprintName = "Data"
-            ReferencedContainer = "container:AeroSpaceBar.xcodeproj">
+            ReferencedContainer = "container:YabaiBar.xcodeproj">
          </BuildableReference>
       </CodeCoverageTargets>
       <TestPlans>
          <TestPlanReference
-            reference = "container:AeroSpaceBar.xctestplan"
+            reference = "container:YabaiBar.xctestplan"
             default = "YES">
          </TestPlanReference>
       </TestPlans>
@@ -64,9 +64,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "1AB620202ED229940040A2F2"
-               BuildableName = "AeroSpaceBarUITests.xctest"
-               BlueprintName = "AeroSpaceBarUITests"
-               ReferencedContainer = "container:AeroSpaceBar.xcodeproj">
+               BuildableName = "YabaiBarUITests.xctest"
+               BlueprintName = "YabaiBarUITests"
+               ReferencedContainer = "container:YabaiBar.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -87,8 +87,8 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "C10E2F892D41235900AC957C"
             BuildableName = "YabaiBar.app"
-            BlueprintName = "AeroSpaceBar"
-            ReferencedContainer = "container:AeroSpaceBar.xcodeproj">
+            BlueprintName = "YabaiBar"
+            ReferencedContainer = "container:YabaiBar.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <LocationScenarioReference
@@ -107,8 +107,8 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "C10E2F892D41235900AC957C"
             BuildableName = "YabaiBar.app"
-            BlueprintName = "AeroSpaceBar"
-            ReferencedContainer = "container:AeroSpaceBar.xcodeproj">
+            BlueprintName = "YabaiBar"
+            ReferencedContainer = "container:YabaiBar.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
    </ProfileAction>

@@ -28,6 +28,6 @@ if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]
 fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-xcodebuild -project AeroSpaceBar.xcodeproj -scheme AeroSpaceBar \
+xcodebuild -project YabaiBar.xcodeproj -scheme YabaiBar \
     -configuration "$configuration" -derivedDataPath "$PWD/build" "${actions[@]}"
 echo "Built $PWD/build/Build/Products/$configuration/YabaiBar.app"

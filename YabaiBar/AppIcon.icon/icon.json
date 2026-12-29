@@ -11,13 +11,13 @@
       "layers" : [
         {
           "hidden" : true,
-          "image-name" : "AeroSpaceBarSmall.svg",
-          "name" : "AeroSpaceBarSmall"
+          "image-name" : "YabaiBarSmall.svg",
+          "name" : "YabaiBarSmall"
         },
         {
           "fill" : "automatic",
-          "image-name" : "AeroSpaceBar.svg",
-          "name" : "AeroSpaceBar",
+          "image-name" : "YabaiBar.svg",
+          "name" : "YabaiBar",
           "position" : {
             "scale" : 0.44,
             "translation-in-points" : [
