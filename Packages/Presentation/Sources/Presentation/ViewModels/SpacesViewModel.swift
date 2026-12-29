@@ -14,8 +14,8 @@ import SwiftUI
 /// It runs on the main actor and uses Combine for reactive updates.
 @MainActor
 public final class SpacesViewModel: ObservableObject {
-    /// Whether AeroSpace is currently running on the system.
-    @Published var isAeroSpaceRunning: Bool
+    /// Whether yabai is currently running on the system.
+    @Published var isYabaiRunning: Bool
 
     /// Current desktop wallpaper strips keyed by `CGDirectDisplayID`.
     @Published var wallpapersByDisplay: [UInt32: NSImage]
@@ -29,8 +29,8 @@ public final class SpacesViewModel: ObservableObject {
     /// UI configuration properties.
     @Published var spacesAppearanceMode: SpacesAppearanceMode {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setSpacesAppearanceModeUseCase.execute(value: spacesAppearanceMode)
+            Task { [self] in
+                await configurationGateway.setSpacesAppearanceMode(spacesAppearanceMode)
             }
         }
     }
@@ -38,24 +38,24 @@ public final class SpacesViewModel: ObservableObject {
     @Published var menuBarHeight: Double
     @Published var showWindowTitles: Bool {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setShowWindowTitlesUseCase.execute(value: showWindowTitles)
+            Task { [self] in
+                await configurationGateway.setShowWindowTitles(showWindowTitles)
             }
         }
     }
 
     @Published var focusWindowOnClick: Bool {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setFocusWindowOnClickUseCase.execute(enabled: focusWindowOnClick)
+            Task { [self] in
+                await configurationGateway.setFocusWindowOnClick(focusWindowOnClick)
             }
         }
     }
 
     @Published var showEmptySpaces: Bool {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setShowEmptySpacesUseCase.execute(value: showEmptySpaces)
+            Task { [self] in
+                await configurationGateway.setShowEmptySpaces(showEmptySpaces)
             }
         }
     }
@@ -63,8 +63,8 @@ public final class SpacesViewModel: ObservableObject {
     /// The set of space IDs that are hidden from the menu bar interface.
     @Published var hiddenSpaces: Set<String> {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setHiddenSpacesUseCase.execute(value: Array(hiddenSpaces))
+            Task { [self] in
+                await configurationGateway.setHiddenSpaces(Array(hiddenSpaces))
             }
         }
     }
@@ -72,8 +72,8 @@ public final class SpacesViewModel: ObservableObject {
     /// Whether to show the Apple Button as a space background.
     @Published var showAppleButtonAsSpace: Bool {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setShowAppleButtonAsSpaceUseCase.execute(value: showAppleButtonAsSpace)
+            Task { [self] in
+                await configurationGateway.setShowAppleButtonAsSpace(showAppleButtonAsSpace)
             }
         }
     }
@@ -81,8 +81,8 @@ public final class SpacesViewModel: ObservableObject {
     /// The color properties for the Apple Button space element.
     @Published var appleButtonColorProperties: ColorProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setAppleButtonColorPropertiesUseCase.execute(value: appleButtonColorProperties)
+            Task { [self] in
+                await configurationGateway.setAppleButtonColorProperties(appleButtonColorProperties)
             }
         }
     }
@@ -90,8 +90,8 @@ public final class SpacesViewModel: ObservableObject {
     /// The geometric properties for the Apple Button space element.
     @Published var appleButtonGeometricProperties: GeometricProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setAppleButtonGeometricPropertiesUseCase.execute(value: appleButtonGeometricProperties)
+            Task { [self] in
+                await configurationGateway.setAppleButtonGeometricProperties(appleButtonGeometricProperties)
             }
         }
     }
@@ -99,16 +99,16 @@ public final class SpacesViewModel: ObservableObject {
     /// The effect properties for the Apple Button space element.
     @Published var appleButtonEffectProperties: EffectProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setAppleButtonEffectPropertiesUseCase.execute(value: appleButtonEffectProperties)
+            Task { [self] in
+                await configurationGateway.setAppleButtonEffectProperties(appleButtonEffectProperties)
             }
         }
     }
 
     @Published var globalSpacesColorProperties: ColorProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setGlobalSpacesColorPropertiesUseCase.execute(value: globalSpacesColorProperties)
+            Task { [self] in
+                await configurationGateway.setGlobalSpacesColorProperties(globalSpacesColorProperties)
             }
         }
     }
@@ -116,8 +116,8 @@ public final class SpacesViewModel: ObservableObject {
     /// Global geometric properties for spaces.
     @Published var globalSpacesGeometricProperties: GeometricProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setGlobalSpacesGeometricPropertiesUseCase.execute(value: globalSpacesGeometricProperties)
+            Task { [self] in
+                await configurationGateway.setGlobalSpacesGeometricProperties(globalSpacesGeometricProperties)
             }
         }
     }
@@ -125,8 +125,8 @@ public final class SpacesViewModel: ObservableObject {
     /// Global effect properties for spaces.
     @Published var globalSpacesEffectProperties: EffectProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setGlobalSpacesEffectPropertiesUseCase.execute(value: globalSpacesEffectProperties)
+            Task { [self] in
+                await configurationGateway.setGlobalSpacesEffectProperties(globalSpacesEffectProperties)
             }
         }
     }
@@ -140,7 +140,7 @@ public final class SpacesViewModel: ObservableObject {
     /// Whether the system menu bar is currently visible.
     @Published var isMenuBarVisible: Bool
 
-    /// AeroSpaceBar visibility keyed by `CGDirectDisplayID`.
+    /// YabaiBar visibility keyed by `CGDirectDisplayID`.
     @Published var menuBarVisibilityByDisplay: [UInt32: Bool]
 
     /// Display IDs whose current native macOS Space is confirmed fullscreen.
@@ -158,8 +158,8 @@ public final class SpacesViewModel: ObservableObject {
     /// The current theme preset geometric properties.
     @Published var themePresetGeometricProperties: GeometricProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setThemePresetGeometricPropertiesUseCase.execute(value: themePresetGeometricProperties)
+            Task { [self] in
+                await configurationGateway.setThemePresetGeometricProperties(themePresetGeometricProperties)
             }
         }
     }
@@ -167,268 +167,75 @@ public final class SpacesViewModel: ObservableObject {
     /// The current theme preset effect properties.
     @Published var themePresetEffectProperties: EffectProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setThemePresetEffectPropertiesUseCase.execute(value: themePresetEffectProperties)
+            Task { [self] in
+                await configurationGateway.setThemePresetEffectProperties(themePresetEffectProperties)
             }
         }
     }
 
-    // MARK: - Spaces Use Cases
-
-    /// The use cases for spaces operations.
-    private let getSpacesUseCase: GetSpacesUseCase
-    private let setFocusSpaceUseCase: SetFocusSpaceUseCase
-    private let setFocusWindowUseCase: SetFocusWindowUseCase
-    private let getAeroSpaceStatusUseCase: GetAeroSpaceStatusUseCase
-    private let startAeroSpaceUseCase: StartAeroSpaceUseCase
-
-    /// Use case for getting desktop wallpaper image.
-    private let getWallpaperUseCase: GetWallpaperUseCase
-
-    /// Use case for getting menu bar visibility status.
-    private let getMenuBarVisibilityUseCase: GetMenuBarVisibilityUseCase
-    private let getMenuBarVisibilityByDisplayUseCase: GetMenuBarVisibilityByDisplayUseCase
-    private let getFullscreenDisplayIDsUseCase: GetFullscreenDisplayIDsUseCase
-
-    /// Use cases for UI configuration properties.
-    private let getMenuBarHeightUseCase: GetMenuBarHeightUseCase
-    private let getShowWindowTitlesUseCase: GetShowWindowTitlesUseCase
-    private let getFocusWindowOnClickUseCase: GetFocusWindowOnClickUseCase
-    private let getFeatureFlagsUseCase: GetFeatureFlagsUseCase
-    private let getSpacesAppearanceModeUseCase: GetSpacesAppearanceModeUseCase
-    private let setSpacesAppearanceModeUseCase: SetSpacesAppearanceModeUseCase
-    private let getGlobalSpacesColorPropertiesUseCase: GetGlobalSpacesColorPropertiesUseCase
-    private let setGlobalSpacesColorPropertiesUseCase: SetGlobalSpacesColorPropertiesUseCase
-    private let getGlobalSpacesGeometricPropertiesUseCase: GetGlobalSpacesGeometricPropertiesUseCase
-    private let setGlobalSpacesGeometricPropertiesUseCase: SetGlobalSpacesGeometricPropertiesUseCase
-    private let getGlobalSpacesEffectPropertiesUseCase: GetGlobalSpacesEffectPropertiesUseCase
-    private let setGlobalSpacesEffectPropertiesUseCase: SetGlobalSpacesEffectPropertiesUseCase
-    private let getSpacesColorPropertiesUseCase: GetSpacesColorPropertiesUseCase
-    private let setSpacesColorPropertiesUseCase: SetSpacesColorPropertiesUseCase
-    private let getSpacesGeometricPropertiesUseCase: GetSpacesGeometricPropertiesUseCase
-    private let setSpacesGeometricPropertiesUseCase: SetSpacesGeometricPropertiesUseCase
-    private let getSpacesEffectPropertiesUseCase: GetSpacesEffectPropertiesUseCase
-    private let setSpacesEffectPropertiesUseCase: SetSpacesEffectPropertiesUseCase
-    private let getThemeModeUseCase: GetThemeModeUseCase
-    private let getThemePresetColorPropertiesUseCase: GetThemePresetColorPropertiesUseCase
-    private let getThemePresetGeometricPropertiesUseCase: GetThemePresetGeometricPropertiesUseCase
-    private let setThemePresetGeometricPropertiesUseCase: SetThemePresetGeometricPropertiesUseCase
-    private let getThemePresetEffectPropertiesUseCase: GetThemePresetEffectPropertiesUseCase
-    private let setThemePresetEffectPropertiesUseCase: SetThemePresetEffectPropertiesUseCase
-    private let getQuickHideTriggerKeyPressStateUseCase: GetQuickHideTriggerKeyPressStateUseCase
-    private let getQuickHideEnabledUseCase: GetQuickHideEnabledUseCase
-
-    /// Use cases for Apple Button configuration properties.
-    private let getShowAppleButtonAsSpaceUseCase: GetShowAppleButtonAsSpaceUseCase
-    private let setShowAppleButtonAsSpaceUseCase: SetShowAppleButtonAsSpaceUseCase
-    private let getAppleButtonColorPropertiesUseCase: GetAppleButtonColorPropertiesUseCase
-    private let setAppleButtonColorPropertiesUseCase: SetAppleButtonColorPropertiesUseCase
-    private let getAppleButtonGeometricPropertiesUseCase: GetAppleButtonGeometricPropertiesUseCase
-    private let setAppleButtonGeometricPropertiesUseCase: SetAppleButtonGeometricPropertiesUseCase
-    private let getAppleButtonEffectPropertiesUseCase: GetAppleButtonEffectPropertiesUseCase
-    private let setAppleButtonEffectPropertiesUseCase: SetAppleButtonEffectPropertiesUseCase
-
-    /// Use cases for Spaces-related UI configuration properties.
-    private let setFocusWindowOnClickUseCase: SetFocusWindowOnClickUseCase
-    private let getShowEmptySpacesUseCase: GetShowEmptySpacesUseCase
-    private let setShowEmptySpacesUseCase: SetShowEmptySpacesUseCase
-    private let getHiddenSpacesUseCase: GetHiddenSpacesUseCase
-    private let setHiddenSpacesUseCase: SetHiddenSpacesUseCase
-    private let setShowWindowTitlesUseCase: SetShowWindowTitlesUseCase
+    private let spacesGateway: SpacesGateway
+    private let configurationGateway: ConfigurationGateway
+    private let systemMenuBarGateway: SystemMenuBarGateway
+    private let keyboardShortcutsGateway: KeyboardShortcutsGateway
+    private let featureFlagsGateway: FeatureFlagsGateway
 
     /// Cancellable subscriptions for Combine publishers.
     private var cancellables: Set<AnyCancellable> = []
 
-    /// Initializes the spaces ViewModel with the specified dependencies.
-    ///
-    /// This initializer sets up all use cases and begins monitoring for data updates.
-    /// - Parameters:
-    ///   - getSpacesUseCase: Use case for getting spaces data
-    ///   - setFocusSpaceUseCase: Use case for focusing spaces
-    ///   - setFocusWindowUseCase: Use case for focusing windows
-    ///   - getAeroSpaceStatusUseCase: Use case for checking AeroSpace status
-    ///   - getShowWindowTitlesUseCase: Use case for getting window titles display setting
-    ///   - getWallpaperUseCase: Use case for getting wallpaper image
-    ///   - getMenuBarHeightUseCase: Use case for getting menu bar height
-    ///   - getSpacesAppearanceModeUseCase: Use case for getting spaces appearance mode
-    ///   - setSpacesAppearanceModeUseCase: Use case for setting spaces appearance mode
-    ///   - getGlobalSpacesColorPropertiesUseCase: Use case for getting consolidated space color properties
-    ///   - setGlobalSpacesColorPropertiesUseCase: Use case for setting consolidated space color properties
-    ///   - getGlobalSpacesGeometricPropertiesUseCase: Use case for getting consolidated space geometric properties
-    ///   - setGlobalSpacesGeometricPropertiesUseCase: Use case for setting consolidated space geometric properties
-    ///   - getGlobalSpacesEffectPropertiesUseCase: Use case for getting consolidated space effect properties
-    ///   - setGlobalSpacesEffectPropertiesUseCase: Use case for setting consolidated space effect properties
-    ///   - getSpacesColorPropertiesUseCase: Use case for getting space color properties
-    ///   - setSpacesColorPropertiesUseCase: Use case for setting space color properties
-    ///   - getSpacesGeometricPropertiesUseCase: Use case for getting space geometric properties
-    ///   - setSpacesGeometricPropertiesUseCase: Use case for setting space geometric properties
-    ///   - getSpacesEffectPropertiesUseCase: Use case for getting space effect properties
-    ///   - setSpacesEffectPropertiesUseCase: Use case for setting space effect properties
-    ///   - getThemeModeUseCase: Use case for getting theme mode
-    ///   - getThemePresetColorPropertiesUseCase: Use case for getting theme preset
-    ///   - getThemePresetGeometricPropertiesUseCase: Use case for getting theme preset geometric properties
-    ///   - setThemePresetGeometricPropertiesUseCase: Use case for setting theme preset geometric properties
-    ///   - getThemePresetEffectPropertiesUseCase: Use case for getting theme preset effect properties
-    ///   - setThemePresetEffectPropertiesUseCase: Use case for setting theme preset effect properties
-    ///   - getGlobeKeyPressStateUseCase: Use case for getting globe key press state
-    ///   - getShowAppleButtonAsSpaceUseCase: Use case for getting show Apple Button as space setting
-    ///   - setShowAppleButtonAsSpaceUseCase: Use case for setting show Apple Button as space setting
-    ///   - getAppleButtonColorPropertiesUseCase: Use case for getting Apple Button color properties
-    ///   - setAppleButtonColorPropertiesUseCase: Use case for setting Apple Button color properties
-    ///   - getAppleButtonGeometricPropertiesUseCase: Use case for getting Apple Button geometric properties
-    ///   - setAppleButtonGeometricPropertiesUseCase: Use case for setting Apple Button geometric properties
-    ///   - getAppleButtonEffectPropertiesUseCase: Use case for getting Apple Button effect properties
-    ///   - setAppleButtonEffectPropertiesUseCase: Use case for setting Apple Button effect properties
-    ///   - getQuickHideTriggerKeyPressStateUseCase: Use case for getting Quick Hide trigger key press state
-    ///   - getQuickHideEnabledUseCase: Use case for getting Quick Hide enabled state
     init(
-        getSpacesUseCase: GetSpacesUseCase,
-        setFocusSpaceUseCase: SetFocusSpaceUseCase,
-        setFocusWindowUseCase: SetFocusWindowUseCase,
-        getAeroSpaceStatusUseCase: GetAeroSpaceStatusUseCase,
-        startAeroSpaceUseCase: StartAeroSpaceUseCase,
-        getShowWindowTitlesUseCase: GetShowWindowTitlesUseCase,
-        setShowWindowTitlesUseCase: SetShowWindowTitlesUseCase,
-        getFocusWindowOnClickUseCase: GetFocusWindowOnClickUseCase,
-        setFocusWindowOnClickUseCase: SetFocusWindowOnClickUseCase,
-        getShowEmptySpacesUseCase: GetShowEmptySpacesUseCase,
-        setShowEmptySpacesUseCase: SetShowEmptySpacesUseCase,
-        getHiddenSpacesUseCase: GetHiddenSpacesUseCase,
-        setHiddenSpacesUseCase: SetHiddenSpacesUseCase,
-        getWallpaperUseCase: GetWallpaperUseCase,
-        getMenuBarVisibilityUseCase: GetMenuBarVisibilityUseCase,
-        getMenuBarVisibilityByDisplayUseCase: GetMenuBarVisibilityByDisplayUseCase,
-        getFullscreenDisplayIDsUseCase: GetFullscreenDisplayIDsUseCase,
-        getMenuBarHeightUseCase: GetMenuBarHeightUseCase,
-        getFeatureFlagsUseCase: GetFeatureFlagsUseCase,
-        getSpacesAppearanceModeUseCase: GetSpacesAppearanceModeUseCase,
-        setSpacesAppearanceModeUseCase: SetSpacesAppearanceModeUseCase,
-        getGlobalSpacesColorPropertiesUseCase: GetGlobalSpacesColorPropertiesUseCase,
-        setGlobalSpacesColorPropertiesUseCase: SetGlobalSpacesColorPropertiesUseCase,
-        getGlobalSpacesGeometricPropertiesUseCase: GetGlobalSpacesGeometricPropertiesUseCase,
-        setGlobalSpacesGeometricPropertiesUseCase: SetGlobalSpacesGeometricPropertiesUseCase,
-        getGlobalSpacesEffectPropertiesUseCase: GetGlobalSpacesEffectPropertiesUseCase,
-        setGlobalSpacesEffectPropertiesUseCase: SetGlobalSpacesEffectPropertiesUseCase,
-        getSpacesColorPropertiesUseCase: GetSpacesColorPropertiesUseCase,
-        setSpacesColorPropertiesUseCase: SetSpacesColorPropertiesUseCase,
-        getSpacesGeometricPropertiesUseCase: GetSpacesGeometricPropertiesUseCase,
-        setSpacesGeometricPropertiesUseCase: SetSpacesGeometricPropertiesUseCase,
-        getSpacesEffectPropertiesUseCase: GetSpacesEffectPropertiesUseCase,
-        setSpacesEffectPropertiesUseCase: SetSpacesEffectPropertiesUseCase,
-        getThemeModeUseCase: GetThemeModeUseCase,
-        getThemePresetColorPropertiesUseCase: GetThemePresetColorPropertiesUseCase,
-        getThemePresetGeometricPropertiesUseCase: GetThemePresetGeometricPropertiesUseCase,
-        setThemePresetGeometricPropertiesUseCase: SetThemePresetGeometricPropertiesUseCase,
-        getThemePresetEffectPropertiesUseCase: GetThemePresetEffectPropertiesUseCase,
-        setThemePresetEffectPropertiesUseCase: SetThemePresetEffectPropertiesUseCase,
-        getShowAppleButtonAsSpaceUseCase: GetShowAppleButtonAsSpaceUseCase,
-        setShowAppleButtonAsSpaceUseCase: SetShowAppleButtonAsSpaceUseCase,
-        getAppleButtonColorPropertiesUseCase: GetAppleButtonColorPropertiesUseCase,
-        setAppleButtonColorPropertiesUseCase: SetAppleButtonColorPropertiesUseCase,
-        getAppleButtonGeometricPropertiesUseCase: GetAppleButtonGeometricPropertiesUseCase,
-        setAppleButtonGeometricPropertiesUseCase: SetAppleButtonGeometricPropertiesUseCase,
-        getAppleButtonEffectPropertiesUseCase: GetAppleButtonEffectPropertiesUseCase,
-        setAppleButtonEffectPropertiesUseCase: SetAppleButtonEffectPropertiesUseCase,
-        getQuickHideTriggerKeyPressStateUseCase: GetQuickHideTriggerKeyPressStateUseCase,
-        getQuickHideEnabledUseCase: GetQuickHideEnabledUseCase
+        spacesGateway: SpacesGateway,
+        configurationGateway: ConfigurationGateway,
+        systemMenuBarGateway: SystemMenuBarGateway,
+        keyboardShortcutsGateway: KeyboardShortcutsGateway,
+        featureFlagsGateway: FeatureFlagsGateway
     ) {
-        // Initialize spaces use cases
-        self.getSpacesUseCase = getSpacesUseCase
-        self.setFocusSpaceUseCase = setFocusSpaceUseCase
-        self.setFocusWindowUseCase = setFocusWindowUseCase
-        self.getAeroSpaceStatusUseCase = getAeroSpaceStatusUseCase
-        self.startAeroSpaceUseCase = startAeroSpaceUseCase
+        self.spacesGateway = spacesGateway
+        self.configurationGateway = configurationGateway
+        self.systemMenuBarGateway = systemMenuBarGateway
+        self.keyboardShortcutsGateway = keyboardShortcutsGateway
+        self.featureFlagsGateway = featureFlagsGateway
 
-        // Initialize wallpaper use case
-        self.getWallpaperUseCase = getWallpaperUseCase
-        self.getMenuBarVisibilityUseCase = getMenuBarVisibilityUseCase
-        self.getMenuBarVisibilityByDisplayUseCase = getMenuBarVisibilityByDisplayUseCase
-        self.getFullscreenDisplayIDsUseCase = getFullscreenDisplayIDsUseCase
-        self.getShowWindowTitlesUseCase = getShowWindowTitlesUseCase
-        self.setShowWindowTitlesUseCase = setShowWindowTitlesUseCase
-        self.getFocusWindowOnClickUseCase = getFocusWindowOnClickUseCase
-        self.setFocusWindowOnClickUseCase = setFocusWindowOnClickUseCase
-        self.getShowEmptySpacesUseCase = getShowEmptySpacesUseCase
-        self.setShowEmptySpacesUseCase = setShowEmptySpacesUseCase
-        self.getHiddenSpacesUseCase = getHiddenSpacesUseCase
-        self.setHiddenSpacesUseCase = setHiddenSpacesUseCase
+        // Load initial values from the current gateway state
+        isYabaiRunning = spacesGateway.yabaiRunningPublisher.blockingFirst()
+        wallpapersByDisplay = systemMenuBarGateway.wallpaperPublisher.blockingFirst()
 
-        // Initialize UI configuration use cases
-        self.getMenuBarHeightUseCase = getMenuBarHeightUseCase
-        self.getFeatureFlagsUseCase = getFeatureFlagsUseCase
-        self.getGlobalSpacesColorPropertiesUseCase = getGlobalSpacesColorPropertiesUseCase
-        self.setGlobalSpacesColorPropertiesUseCase = setGlobalSpacesColorPropertiesUseCase
-        self.getGlobalSpacesGeometricPropertiesUseCase = getGlobalSpacesGeometricPropertiesUseCase
-        self.setGlobalSpacesGeometricPropertiesUseCase = setGlobalSpacesGeometricPropertiesUseCase
-        self.getGlobalSpacesEffectPropertiesUseCase = getGlobalSpacesEffectPropertiesUseCase
-        self.setGlobalSpacesEffectPropertiesUseCase = setGlobalSpacesEffectPropertiesUseCase
-        self.getSpacesAppearanceModeUseCase = getSpacesAppearanceModeUseCase
-        self.setSpacesAppearanceModeUseCase = setSpacesAppearanceModeUseCase
-        self.getSpacesColorPropertiesUseCase = getSpacesColorPropertiesUseCase
-        self.setSpacesColorPropertiesUseCase = setSpacesColorPropertiesUseCase
-        self.getSpacesGeometricPropertiesUseCase = getSpacesGeometricPropertiesUseCase
-        self.setSpacesGeometricPropertiesUseCase = setSpacesGeometricPropertiesUseCase
-        self.getSpacesEffectPropertiesUseCase = getSpacesEffectPropertiesUseCase
-        self.setSpacesEffectPropertiesUseCase = setSpacesEffectPropertiesUseCase
-        self.getThemeModeUseCase = getThemeModeUseCase
-        self.getThemePresetColorPropertiesUseCase = getThemePresetColorPropertiesUseCase
-        self.getThemePresetGeometricPropertiesUseCase = getThemePresetGeometricPropertiesUseCase
-        self.setThemePresetGeometricPropertiesUseCase = setThemePresetGeometricPropertiesUseCase
-        self.getThemePresetEffectPropertiesUseCase = getThemePresetEffectPropertiesUseCase
-        self.setThemePresetEffectPropertiesUseCase = setThemePresetEffectPropertiesUseCase
-        self.getShowAppleButtonAsSpaceUseCase = getShowAppleButtonAsSpaceUseCase
-        self.setShowAppleButtonAsSpaceUseCase = setShowAppleButtonAsSpaceUseCase
-        self.getAppleButtonColorPropertiesUseCase = getAppleButtonColorPropertiesUseCase
-        self.setAppleButtonColorPropertiesUseCase = setAppleButtonColorPropertiesUseCase
-        self.getAppleButtonGeometricPropertiesUseCase = getAppleButtonGeometricPropertiesUseCase
-        self.setAppleButtonGeometricPropertiesUseCase = setAppleButtonGeometricPropertiesUseCase
-        self.getAppleButtonEffectPropertiesUseCase = getAppleButtonEffectPropertiesUseCase
-        self.setAppleButtonEffectPropertiesUseCase = setAppleButtonEffectPropertiesUseCase
-        self.getQuickHideTriggerKeyPressStateUseCase = getQuickHideTriggerKeyPressStateUseCase
-        self.getQuickHideEnabledUseCase = getQuickHideEnabledUseCase
+        allSpaces = spacesGateway.spacesWithWindowsPublisher.blockingFirst()
+        spaces = []
 
-        // Load initial values from use cases
-        isAeroSpaceRunning = getAeroSpaceStatusUseCase.execute().blockingFirst()
-        wallpapersByDisplay = getWallpaperUseCase.execute().blockingFirst()
+        menuBarHeight = systemMenuBarGateway.menuBarHeightPublisher.blockingFirst()
+        showWindowTitles = configurationGateway.showWindowTitlesPublisher.blockingFirst()
+        focusWindowOnClick = configurationGateway.focusWindowOnClickPublisher.blockingFirst()
+        showEmptySpaces = configurationGateway.showEmptySpacesPublisher.blockingFirst()
+        hiddenSpaces = Set(configurationGateway.hiddenSpacesPublisher.blockingFirst())
+        isMenuBarVisible = systemMenuBarGateway.menuBarVisibilityPublisher.blockingFirst()
+        menuBarVisibilityByDisplay = systemMenuBarGateway.menuBarVisibilityByDisplayPublisher.blockingFirst()
+        fullscreenDisplayIDs = systemMenuBarGateway.fullscreenDisplayIDsPublisher.blockingFirst()
+        isSpacesEnabled = featureFlagsGateway.featureFlagsPublisher.blockingFirst().enableSpaces
+        spacesAppearanceMode = configurationGateway.spacesAppearanceModePublisher.blockingFirst()
+        globalSpacesColorProperties = configurationGateway.globalSpacesColorPropertiesPublisher.blockingFirst()
+        globalSpacesGeometricProperties = configurationGateway.globalSpacesGeometricPropertiesPublisher.blockingFirst()
+        globalSpacesEffectProperties = configurationGateway.globalSpacesEffectPropertiesPublisher.blockingFirst()
+        themeMode = configurationGateway.themeModePublisher.blockingFirst()
+        themePresetColorProperties = configurationGateway.themePresetColorPropertiesPublisher.blockingFirst()
+        themePresetGeometricProperties = configurationGateway.themePresetGeometricPropertiesPublisher.blockingFirst()
+        themePresetEffectProperties = configurationGateway.themePresetEffectPropertiesPublisher.blockingFirst()
+        showAppleButtonAsSpace = configurationGateway.showAppleButtonAsSpacePublisher.blockingFirst()
+        appleButtonColorProperties = configurationGateway.appleButtonColorPropertiesPublisher.blockingFirst()
+        appleButtonGeometricProperties = configurationGateway.appleButtonGeometricPropertiesPublisher.blockingFirst()
+        appleButtonEffectProperties = configurationGateway.appleButtonEffectPropertiesPublisher.blockingFirst()
+        isQuickHideEnabled = configurationGateway.quickHideEnabledPublisher.blockingFirst()
 
-        let initialSpaces = getSpacesUseCase.execute().blockingFirst()
-        allSpaces = initialSpaces
-        let initialShowEmptySpaces = getShowEmptySpacesUseCase.execute().blockingFirst()
-        let initialHiddenSpaces = Set(getHiddenSpacesUseCase.execute().blockingFirst())
-        spaces = initialSpaces.filter { space in
-            guard !initialHiddenSpaces.contains(space.id) else { return false }
-
-            return initialShowEmptySpaces || !space.windows.isEmpty || space.isFocused
-        }
-
-        menuBarHeight = getMenuBarHeightUseCase.execute().blockingFirst()
-        showWindowTitles = getShowWindowTitlesUseCase.execute().blockingFirst()
-        focusWindowOnClick = getFocusWindowOnClickUseCase.execute().blockingFirst()
-        showEmptySpaces = getShowEmptySpacesUseCase.execute().blockingFirst()
-        hiddenSpaces = Set(getHiddenSpacesUseCase.execute().blockingFirst())
-        isMenuBarVisible = getMenuBarVisibilityUseCase.execute().blockingFirst()
-        menuBarVisibilityByDisplay = getMenuBarVisibilityByDisplayUseCase.execute().blockingFirst()
-        fullscreenDisplayIDs = getFullscreenDisplayIDsUseCase.execute().blockingFirst()
-        isSpacesEnabled = getFeatureFlagsUseCase.execute().blockingFirst().enableSpaces
-        spacesAppearanceMode = getSpacesAppearanceModeUseCase.execute().blockingFirst()
-        globalSpacesColorProperties = getGlobalSpacesColorPropertiesUseCase.execute().blockingFirst()
-        globalSpacesGeometricProperties = getGlobalSpacesGeometricPropertiesUseCase.execute().blockingFirst()
-        globalSpacesEffectProperties = getGlobalSpacesEffectPropertiesUseCase.execute().blockingFirst()
-        themeMode = getThemeModeUseCase.execute().blockingFirst()
-        themePresetColorProperties = getThemePresetColorPropertiesUseCase.execute().blockingFirst()
-        themePresetGeometricProperties = getThemePresetGeometricPropertiesUseCase.execute().blockingFirst()
-        themePresetEffectProperties = getThemePresetEffectPropertiesUseCase.execute().blockingFirst()
-        showAppleButtonAsSpace = getShowAppleButtonAsSpaceUseCase.execute().blockingFirst()
-        appleButtonColorProperties = getAppleButtonColorPropertiesUseCase.execute().blockingFirst()
-        appleButtonGeometricProperties = getAppleButtonGeometricPropertiesUseCase.execute().blockingFirst()
-        appleButtonEffectProperties = getAppleButtonEffectPropertiesUseCase.execute().blockingFirst()
-        isQuickHideEnabled = getQuickHideEnabledUseCase.execute().blockingFirst()
-
+        updateFilteredSpaces()
         setupReactiveSubscriptions()
 
-        // Auto-start AeroSpace if not running
         Task {
-            await checkAndStartAeroSpace()
+            guard !isYabaiRunning else { return }
+
+            do {
+                try await spacesGateway.startYabai()
+            } catch {
+                Logger.error("Failed to start yabai", error: error, category: Logger.spaces)
+            }
         }
     }
 
@@ -436,57 +243,32 @@ public final class SpacesViewModel: ObservableObject {
 
     /// Reconciles modifier state in case macOS dropped an event during a Space transition.
     func refreshQuickHideTriggerKeyPressState() {
-        getQuickHideTriggerKeyPressStateUseCase.refresh()
+        keyboardShortcutsGateway.refreshQuickHideTriggerKeyPressState()
     }
 
-    /// Switches to a specific space.
-    ///
-    /// This method sends a command to focus the specified space and optionally
-    /// focus a window within that space.
-    /// - Parameters:
-    ///   - space: The space to switch to
-    ///   - needWindowFocus: Whether to also focus a window in the space
-    func switchToSpace(_ space: Space, needWindowFocus: Bool = false) {
+    /// Focuses a native Space by its yabai index.
+    func switchToSpace(_ space: Space) {
         guard isSpacesEnabled else { return }
 
         Task {
-            await focusSpace(space, needWindowFocus: needWindowFocus)
+            do {
+                try await spacesGateway.focusSpace(spaceId: space.id)
+            } catch {
+                Logger.error("Error focusing space", error: error, category: Logger.spaces)
+            }
         }
     }
 
-    /// Switches to a specific window.
-    ///
-    /// This method sends a command to focus the specified window.
-    /// - Parameter window: The window to switch to
+    /// Focuses the selected window through yabai.
     func switchToWindow(_ window: Domain.Window) {
         guard isSpacesEnabled else { return }
 
         Task {
-            await focusWindow(window)
-        }
-    }
-
-    // MARK: - Private Methods
-
-    /// Checks if AeroSpace is running and starts it if not.
-    ///
-    /// This method is called during initialization to ensure AeroSpace is available
-    /// when the app starts up. It will only attempt to start AeroSpace if it's not already running.
-    private func checkAndStartAeroSpace() async {
-        // Check if AeroSpace is already running
-        if isAeroSpaceRunning {
-            Logger.info("AeroSpace is already running, no need to start", category: Logger.spaces)
-            return
-        }
-
-        Logger.info("AeroSpace not running, attempting to start", category: Logger.spaces)
-
-        do {
-            try await startAeroSpaceUseCase.execute()
-            Logger.info("Successfully started AeroSpace", category: Logger.spaces)
-        } catch {
-            Logger.error("Failed to start AeroSpace", error: error, category: Logger.spaces)
-            // Don't throw - we want the app to continue working even if AeroSpace can't be started
+            do {
+                try await spacesGateway.focusWindow(windowId: String(window.id))
+            } catch {
+                Logger.error("Error focusing window", error: error, category: Logger.spaces)
+            }
         }
     }
 
@@ -495,18 +277,16 @@ public final class SpacesViewModel: ObservableObject {
     /// This method establishes Combine subscriptions to monitor changes
     /// in UI configuration and wallpaper, responding accordingly.
     private func setupReactiveSubscriptions() {
-        // Monitor AeroSpace running status changes
-        getAeroSpaceStatusUseCase.execute()
-            .assign(to: \.isAeroSpaceRunning, on: self)
-            .store(in: &cancellables)
+        // Monitor yabai running status changes
+        spacesGateway.yabaiRunningPublisher
+            .assign(to: &$isYabaiRunning)
 
         // Monitor wallpaper changes
-        getWallpaperUseCase.execute()
-            .assign(to: \.wallpapersByDisplay, on: self)
-            .store(in: &cancellables)
+        systemMenuBarGateway.wallpaperPublisher
+            .assign(to: &$wallpapersByDisplay)
 
         // Monitor spaces changes
-        getSpacesUseCase.execute()
+        spacesGateway.spacesWithWindowsPublisher
             .sink { [weak self] allSpacesData in
                 let sortedAllSpaces = allSpacesData.sorted {
                     (Int($0.id) ?? .max) < (Int($1.id) ?? .max)
@@ -519,26 +299,23 @@ public final class SpacesViewModel: ObservableObject {
             .store(in: &cancellables)
 
         // Monitor UI configuration changes
-        getMenuBarHeightUseCase.execute()
-            .assign(to: \.menuBarHeight, on: self)
-            .store(in: &cancellables)
+        systemMenuBarGateway.menuBarHeightPublisher
+            .assign(to: &$menuBarHeight)
 
-        getShowWindowTitlesUseCase.execute()
-            .assign(to: \.showWindowTitles, on: self)
-            .store(in: &cancellables)
+        configurationGateway.showWindowTitlesPublisher
+            .assign(to: &$showWindowTitles)
 
-        getFocusWindowOnClickUseCase.execute()
-            .assign(to: \.focusWindowOnClick, on: self)
-            .store(in: &cancellables)
+        configurationGateway.focusWindowOnClickPublisher
+            .assign(to: &$focusWindowOnClick)
 
-        getShowEmptySpacesUseCase.execute()
+        configurationGateway.showEmptySpacesPublisher
             .sink { [weak self] showEmpty in
                 self?.showEmptySpaces = showEmpty
                 self?.updateFilteredSpaces()
             }
             .store(in: &cancellables)
 
-        getHiddenSpacesUseCase.execute()
+        configurationGateway.hiddenSpacesPublisher
             .sink { [weak self] hidden in
                 self?.hiddenSpaces = Set(hidden)
                 self?.updateFilteredSpaces()
@@ -546,20 +323,17 @@ public final class SpacesViewModel: ObservableObject {
             .store(in: &cancellables)
 
         // Monitor system menu bar visibility changes
-        getMenuBarVisibilityUseCase.execute()
-            .assign(to: \.isMenuBarVisible, on: self)
-            .store(in: &cancellables)
+        systemMenuBarGateway.menuBarVisibilityPublisher
+            .assign(to: &$isMenuBarVisible)
 
-        getMenuBarVisibilityByDisplayUseCase.execute()
-            .assign(to: \.menuBarVisibilityByDisplay, on: self)
-            .store(in: &cancellables)
+        systemMenuBarGateway.menuBarVisibilityByDisplayPublisher
+            .assign(to: &$menuBarVisibilityByDisplay)
 
-        getFullscreenDisplayIDsUseCase.execute()
-            .assign(to: \.fullscreenDisplayIDs, on: self)
-            .store(in: &cancellables)
+        systemMenuBarGateway.fullscreenDisplayIDsPublisher
+            .assign(to: &$fullscreenDisplayIDs)
 
         // Subscribe to feature flags changes
-        getFeatureFlagsUseCase.execute()
+        featureFlagsGateway.featureFlagsPublisher
             .sink { [weak self] featureFlags in
                 if self?.isSpacesEnabled != featureFlags.enableSpaces {
                     self?.isSpacesEnabled = featureFlags.enableSpaces
@@ -567,97 +341,49 @@ public final class SpacesViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        getSpacesAppearanceModeUseCase.execute()
-            .assign(to: \.spacesAppearanceMode, on: self)
-            .store(in: &cancellables)
+        configurationGateway.spacesAppearanceModePublisher
+            .assign(to: &$spacesAppearanceMode)
 
-        getGlobalSpacesColorPropertiesUseCase.execute()
-            .assign(to: \.globalSpacesColorProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.globalSpacesColorPropertiesPublisher
+            .assign(to: &$globalSpacesColorProperties)
 
-        getGlobalSpacesGeometricPropertiesUseCase.execute()
-            .assign(to: \.globalSpacesGeometricProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.globalSpacesGeometricPropertiesPublisher
+            .assign(to: &$globalSpacesGeometricProperties)
 
-        getGlobalSpacesEffectPropertiesUseCase.execute()
-            .assign(to: \.globalSpacesEffectProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.globalSpacesEffectPropertiesPublisher
+            .assign(to: &$globalSpacesEffectProperties)
 
-        getThemeModeUseCase.execute()
-            .assign(to: \.themeMode, on: self)
-            .store(in: &cancellables)
+        configurationGateway.themeModePublisher
+            .assign(to: &$themeMode)
 
-        getThemePresetColorPropertiesUseCase.execute()
-            .assign(to: \.themePresetColorProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.themePresetColorPropertiesPublisher
+            .assign(to: &$themePresetColorProperties)
 
-        getThemePresetGeometricPropertiesUseCase.execute()
-            .assign(to: \.themePresetGeometricProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.themePresetGeometricPropertiesPublisher
+            .assign(to: &$themePresetGeometricProperties)
 
-        getThemePresetEffectPropertiesUseCase.execute()
-            .assign(to: \.themePresetEffectProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.themePresetEffectPropertiesPublisher
+            .assign(to: &$themePresetEffectProperties)
 
-        getQuickHideTriggerKeyPressStateUseCase.execute()
-            .assign(to: \.isQuickHideTriggerKeyPressed, on: self)
-            .store(in: &cancellables)
+        keyboardShortcutsGateway.quickHideTriggerKeyPressStatePublisher
+            .assign(to: &$isQuickHideTriggerKeyPressed)
 
-        getQuickHideEnabledUseCase.execute()
-            .assign(to: \.isQuickHideEnabled, on: self)
-            .store(in: &cancellables)
+        configurationGateway.quickHideEnabledPublisher
+            .assign(to: &$isQuickHideEnabled)
 
-        getShowAppleButtonAsSpaceUseCase.execute()
-            .assign(to: \.showAppleButtonAsSpace, on: self)
-            .store(in: &cancellables)
+        configurationGateway.showAppleButtonAsSpacePublisher
+            .assign(to: &$showAppleButtonAsSpace)
 
-        getAppleButtonColorPropertiesUseCase.execute()
-            .assign(to: \.appleButtonColorProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.appleButtonColorPropertiesPublisher
+            .assign(to: &$appleButtonColorProperties)
 
-        getAppleButtonGeometricPropertiesUseCase.execute()
-            .assign(to: \.appleButtonGeometricProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.appleButtonGeometricPropertiesPublisher
+            .assign(to: &$appleButtonGeometricProperties)
 
-        getAppleButtonEffectPropertiesUseCase.execute()
-            .assign(to: \.appleButtonEffectProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.appleButtonEffectPropertiesPublisher
+            .assign(to: &$appleButtonEffectProperties)
     }
 
-    /// Focuses a specific space.
-    ///
-    /// This method sends a command to focus the specified space and
-    /// refreshes the spaces data afterward.
-    /// - Parameters:
-    ///   - space: The space to focus
-    ///   - needWindowFocus: Whether to also focus a window in the space
-    private func focusSpace(_ space: Space, needWindowFocus: Bool) async {
-        do {
-            try await setFocusSpaceUseCase.execute(spaceId: space.id, needWindowFocus: needWindowFocus)
-        } catch {
-            Logger.error("Error focusing space", error: error, category: Logger.spaces)
-        }
-    }
-
-    /// Focuses a specific window.
-    ///
-    /// This method sends a command to focus the specified window and
-    /// refreshes the spaces data afterward.
-    /// - Parameter window: The window to focus
-    private func focusWindow(_ window: Domain.Window) async {
-        do {
-            try await setFocusWindowUseCase.execute(windowId: String(window.id))
-        } catch {
-            Logger.error("Error focusing window", error: error, category: Logger.spaces)
-        }
-    }
-
-    /// Updates the filtered spaces list based on the showEmptySpaces setting.
-    ///
-    /// This method filters the allSpaces array based on the showEmptySpaces setting
-    /// and updates the spaces property accordingly. The currently focused space is
-    /// always included even when empty, so navigating to an empty workspace still
-    /// surfaces it in the menu bar.
     private func updateFilteredSpaces() {
         spaces = allSpaces.filter { space in
             // Always exclude hidden spaces

@@ -13,7 +13,7 @@ struct SpacesContainerView: View {
     /// The spaces to display.
     let spaces: [Space]
 
-    /// Presentation-only workspace titles keyed by the real AeroSpace workspace ID.
+    /// Presentation-only workspace titles keyed by the real macOS Space ID.
     let workspaceDisplayTitles: [String: String]
 
     /// Whether window titles should be displayed.
@@ -49,8 +49,7 @@ struct SpacesContainerView: View {
     /// Callback invoked when the user wants to switch to a space.
     /// - Parameters:
     ///   - space: The space to switch to
-    ///   - needWindowFocus: Whether to focus a window after switching
-    let onSwitchToSpace: (Space, Bool) -> Void
+    let onSwitchToSpace: (Space) -> Void
 
     /// Callback invoked when the user wants to switch to a window.
     /// - Parameter window: The window to switch to
@@ -157,13 +156,14 @@ struct SpacesContainerView: View {
     }
 }
 
-/// Creates monitor-local numeric labels without changing AeroSpace workspace IDs.
+/// Creates monitor-local numeric labels without changing macOS Space IDs.
 /// Named workspaces keep their original names and numeric labels are stable even
 /// when some spaces are hidden from the bar.
 internal enum WorkspaceDisplayTitleProvider {
     internal static func titles(for spaces: [Space]) -> [String: String] {
         let numericSpaces = spaces.compactMap { space -> (space: Space, numericID: Int)? in
             guard let numericID = Int(space.id) else { return nil }
+
             return (space, numericID)
         }
         .sorted { lhs, rhs in
@@ -208,7 +208,7 @@ internal enum WorkspaceDisplayTitleProvider {
         themePresetColorProperties: .catppuccinMocha,
         themePresetGeometricProperties: ConfigurationDefaults.themePresetGeometricProperties,
         themePresetEffectProperties: ConfigurationDefaults.themePresetEffectProperties,
-        onSwitchToSpace: { _, _ in },
+        onSwitchToSpace: { _ in },
         onSwitchToWindow: { _ in }
     )
     .padding()

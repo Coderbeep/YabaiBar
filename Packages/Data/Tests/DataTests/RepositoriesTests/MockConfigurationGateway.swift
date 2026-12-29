@@ -14,7 +14,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
     // MARK: - Call Tracking
 
     public private(set) var setShowWindowTitlesCalls: [Bool] = []
-    public private(set) var setAeroSpacePathCalls: [String] = []
     public private(set) var setFocusWindowOnClickCalls: [Bool] = []
     public private(set) var setShowEmptySpacesCalls: [Bool] = []
     public private(set) var setHiddenSpacesCalls: [[String]] = []
@@ -47,8 +46,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
     public private(set) var setThemePresetEffectPropertiesCalls: [EffectProperties] = []
     public private(set) var setQuickHideEnabledCalls: [Bool] = []
     public private(set) var setQuickHideTriggerKeyCalls: [QuickHideTriggerKey] = []
-    public private(set) var openAeroSpaceConfigCalls: Int = 0
-    public private(set) var getAeroSpaceConfigPathCalls: Int = 0
     public private(set) var getConfigFilePathCalls: Int = 0
     public private(set) var openConfigFileCalls: Int = 0
     public private(set) var resetToDefaultsCalls: Int = 0
@@ -56,7 +53,7 @@ public final class MockConfigurationGateway: ConfigurationGateway {
     // MARK: - Configurable Values
 
     public var showWindowTitlesToEmit: Bool = false
-    public var aeroSpacePathToEmit: String = "/opt/homebrew/bin/aerospace"
+    public var yabaiPathToEmit: String = "/opt/homebrew/bin/yabai"
     public var focusWindowOnClickToEmit: Bool = true
     public var showEmptySpacesToEmit: Bool = false
     public var hiddenSpacesToEmit: [String] = []
@@ -65,8 +62,7 @@ public final class MockConfigurationGateway: ConfigurationGateway {
     public var enablePerformanceMetricsToEmit: Bool = false
     public var isOptimizedPerformanceEnabledToEmit: Bool = true
     public var logLevelToEmit: Logger.Level = .info
-    public var currentAeroSpaceVersionToEmit: String? = "v0.13.0"
-    public var configFilePathToEmit: String = "~/.aerospace.toml"
+    public var configFilePathToEmit: String = "~/.config/yabaibar/yabaibar.toml"
     public var hasAskedForScreenCapturePermissionsToEmit: Bool = false
     public var spacesColorPropertiesToEmit: [ColorProperties] = []
     public var spacesGeometricPropertiesToEmit: [GeometricProperties] = []
@@ -90,12 +86,11 @@ public final class MockConfigurationGateway: ConfigurationGateway {
     public var themePresetEffectPropertiesToEmit = EffectProperties()
     public var quickHideEnabledToEmit: Bool = true
     public var quickHideTriggerKeyToEmit: QuickHideTriggerKey = .fn
-    public var aeroSpaceConfigPathToReturn = URL(fileURLWithPath: "/Users/test/.aerospace.toml")
 
     // MARK: - Subjects
 
     private let showWindowTitlesSubject: CurrentValueSubject<Bool, Never>
-    private let aeroSpacePathSubject: CurrentValueSubject<String, Never>
+    private let yabaiPathSubject: CurrentValueSubject<String, Never>
     private let focusWindowOnClickSubject: CurrentValueSubject<Bool, Never>
     private let showEmptySpacesSubject: CurrentValueSubject<Bool, Never>
     private let hiddenSpacesSubject: CurrentValueSubject<[String], Never>
@@ -104,7 +99,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
     private let enablePerformanceMetricsSubject: CurrentValueSubject<Bool, Never>
     private let isOptimizedPerformanceEnabledSubject: CurrentValueSubject<Bool, Never>
     private let logLevelSubject: CurrentValueSubject<Logger.Level, Never>
-    private let currentAeroSpaceVersionSubject: CurrentValueSubject<String?, Never>
     private let configFilePathSubject: CurrentValueSubject<String, Never>
     private let hasAskedForScreenCapturePermissionsSubject: CurrentValueSubject<Bool, Never>
     private let spacesColorPropertiesSubject: CurrentValueSubject<[ColorProperties], Never>
@@ -134,7 +128,7 @@ public final class MockConfigurationGateway: ConfigurationGateway {
 
     public init() {
         showWindowTitlesSubject = CurrentValueSubject(showWindowTitlesToEmit)
-        aeroSpacePathSubject = CurrentValueSubject(aeroSpacePathToEmit)
+        yabaiPathSubject = CurrentValueSubject(yabaiPathToEmit)
         focusWindowOnClickSubject = CurrentValueSubject(focusWindowOnClickToEmit)
         showEmptySpacesSubject = CurrentValueSubject(showEmptySpacesToEmit)
         hiddenSpacesSubject = CurrentValueSubject(hiddenSpacesToEmit)
@@ -143,7 +137,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
         enablePerformanceMetricsSubject = CurrentValueSubject(enablePerformanceMetricsToEmit)
         isOptimizedPerformanceEnabledSubject = CurrentValueSubject(isOptimizedPerformanceEnabledToEmit)
         logLevelSubject = CurrentValueSubject(logLevelToEmit)
-        currentAeroSpaceVersionSubject = CurrentValueSubject(currentAeroSpaceVersionToEmit)
         configFilePathSubject = CurrentValueSubject(configFilePathToEmit)
         hasAskedForScreenCapturePermissionsSubject = CurrentValueSubject(hasAskedForScreenCapturePermissionsToEmit)
         spacesColorPropertiesSubject = CurrentValueSubject(spacesColorPropertiesToEmit)
@@ -176,8 +169,8 @@ public final class MockConfigurationGateway: ConfigurationGateway {
         showWindowTitlesSubject.eraseToAnyPublisher()
     }
 
-    public var aeroSpacePathPublisher: AnyPublisher<String, Never> {
-        aeroSpacePathSubject.eraseToAnyPublisher()
+    public var yabaiPathPublisher: AnyPublisher<String, Never> {
+        yabaiPathSubject.eraseToAnyPublisher()
     }
 
     public var focusWindowOnClickPublisher: AnyPublisher<Bool, Never> {
@@ -210,10 +203,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
 
     public var logLevelPublisher: AnyPublisher<Logger.Level, Never> {
         logLevelSubject.eraseToAnyPublisher()
-    }
-
-    public var currentAeroSpaceVersionPublisher: AnyPublisher<String?, Never> {
-        currentAeroSpaceVersionSubject.eraseToAnyPublisher()
     }
 
     public var configFilePathPublisher: AnyPublisher<String, Never> {
@@ -317,11 +306,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
     public func setShowWindowTitles(_ value: Bool) {
         setShowWindowTitlesCalls.append(value)
         showWindowTitlesSubject.send(value)
-    }
-
-    public func setAeroSpacePath(_ path: String) {
-        setAeroSpacePathCalls.append(path)
-        aeroSpacePathSubject.send(path)
     }
 
     public func setFocusWindowOnClick(_ value: Bool) {
@@ -486,15 +470,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
 
     // MARK: - Configuration Management
 
-    public func openAeroSpaceConfig() {
-        openAeroSpaceConfigCalls += 1
-    }
-
-    public func getAeroSpaceConfigPath() -> URL {
-        getAeroSpaceConfigPathCalls += 1
-        return aeroSpaceConfigPathToReturn
-    }
-
     public func getConfigFilePath() -> String {
         getConfigFilePathCalls += 1
         return configFilePathToEmit
@@ -512,7 +487,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
 
     public func reset() {
         setShowWindowTitlesCalls.removeAll()
-        setAeroSpacePathCalls.removeAll()
         setFocusWindowOnClickCalls.removeAll()
         setShowEmptySpacesCalls.removeAll()
         setHiddenSpacesCalls.removeAll()
@@ -545,8 +519,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
         setThemePresetEffectPropertiesCalls.removeAll()
         setQuickHideEnabledCalls.removeAll()
         setQuickHideTriggerKeyCalls.removeAll()
-        openAeroSpaceConfigCalls = 0
-        getAeroSpaceConfigPathCalls = 0
         getConfigFilePathCalls = 0
         openConfigFileCalls = 0
         resetToDefaultsCalls = 0
@@ -554,10 +526,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
 
     public func emitShowWindowTitles(_ value: Bool) {
         showWindowTitlesSubject.send(value)
-    }
-
-    public func emitAeroSpacePath(_ path: String) {
-        aeroSpacePathSubject.send(path)
     }
 
     public func emitFocusWindowOnClick(_ value: Bool) {
@@ -578,10 +546,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
 
     public func emitLogLevel(_ level: Logger.Level) {
         logLevelSubject.send(level)
-    }
-
-    public func emitCurrentAeroSpaceVersion(_ version: String?) {
-        currentAeroSpaceVersionSubject.send(version)
     }
 
     public func emitGroups(_ groups: [Domain.Group]) {

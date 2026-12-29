@@ -34,8 +34,7 @@ struct WindowView: View {
     /// Callback invoked when the user wants to switch to a space.
     /// - Parameters:
     ///   - space: The space to switch to
-    ///   - needWindowFocus: Whether to focus a window after switching
-    let onSwitchToSpace: (Space, Bool) -> Void
+    let onSwitchToSpace: (Space) -> Void
 
     /// Callback invoked when the user wants to switch to a window.
     /// - Parameter window: The window to switch to
@@ -100,7 +99,7 @@ struct WindowView: View {
             isHovered: $isHovered
         ) {
             Task { @MainActor in
-                onSwitchToSpace(space, false)
+                onSwitchToSpace(space)
                 try? await Task.sleep(for: .milliseconds(100))
                 onSwitchToWindow(window)
             }
@@ -225,7 +224,7 @@ private struct WindowHoverBackground: View {
         focusWindowOnClick: true,
         spaceForegroundColor: .primary,
         spaceBackgroundTintColor: .blue,
-        onSwitchToSpace: { _, _ in },
+        onSwitchToSpace: { _ in },
         onSwitchToWindow: { _ in }
     )
     .padding()

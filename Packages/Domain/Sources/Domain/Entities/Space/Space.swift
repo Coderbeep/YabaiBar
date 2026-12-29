@@ -27,7 +27,7 @@ public struct Space: Identifiable, Codable, Equatable, Hashable, Sendable {
     /// Whether the workspace is currently visible on its assigned monitor.
     public var isVisible: Bool
 
-    /// AeroSpace's one-based monitor identifier.
+    /// yabai’s one-based display index.
     public var monitorId: Int?
 
     /// One-based index of the matching display in `NSScreen.screens`.
@@ -62,7 +62,7 @@ public struct Space: Identifiable, Codable, Equatable, Hashable, Sendable {
     ///   - id: The unique identifier for the space
     ///   - isFocused: Whether the space is currently focused
     ///   - isVisible: Whether the workspace is visible on its assigned monitor
-    ///   - monitorId: AeroSpace's one-based monitor identifier
+    ///   - monitorId: yabai’s one-based display index
     ///   - monitorAppKitNSScreenScreensId: One-based index in `NSScreen.screens`
     ///   - windows: The windows that belong to this space
     ///   - colorProperties: The color properties for the space container

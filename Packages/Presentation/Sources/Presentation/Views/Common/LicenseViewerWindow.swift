@@ -61,7 +61,7 @@ struct LicenseViewerWindow: View {
 /// - Returns: The license text content, or an error message if the file cannot be loaded
 func loadLicenseText(fileName: String) -> String {
     // Try different directory paths
-    let directories: [String?] = ["Licenses", "Resources/Licenses", "AeroSpaceBar_AeroSpaceBar.resources/Licenses", nil]
+    let directories: [String?] = ["Licenses", "Resources/Licenses", "YabaiBar_YabaiBar.resources/Licenses", nil]
 
     for directory in directories {
         if let path = Bundle.main.path(forResource: fileName, ofType: "txt", inDirectory: directory) {

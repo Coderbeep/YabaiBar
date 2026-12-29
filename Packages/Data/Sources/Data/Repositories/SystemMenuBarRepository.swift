@@ -22,7 +22,7 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
     /// Publisher that emits menu bar visibility updates.
     private let menuBarVisibilitySubject = CurrentValueSubject<Bool, Never>(true)
 
-    /// Publisher that emits AeroSpaceBar visibility keyed by `CGDirectDisplayID`.
+    /// Publisher that emits YabaiBar visibility keyed by `CGDirectDisplayID`.
     private let menuBarVisibilityByDisplaySubject = CurrentValueSubject<[UInt32: Bool], Never>([:])
 
     /// Publisher containing displays whose current native macOS Space is fullscreen.
@@ -79,14 +79,7 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
     /// Prevents repeated warnings while the private fullscreen query is unavailable.
     private var isFullscreenQueryFailureLogged = false
 
-    /// Use case for accessing show groups setting.
-    private let getShowGroupsUseCase: GetShowGroupsUseCase
-
-    /// Use case for checking if user has been asked for screen capture permissions.
-    private let getHasAskedForScreenCapturePermissionsUseCase: GetHasAskedForScreenCapturePermissionsUseCase
-
-    /// Use case for setting whether user has been asked for screen capture permissions.
-    private let setHasAskedForScreenCapturePermissionsUseCase: SetHasAskedForScreenCapturePermissionsUseCase
+    private let configurationGateway: ConfigurationGateway
 
     /// Current show groups setting value.
     private var showGroupsEnabled: Bool = false
@@ -97,20 +90,9 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
     /// Cancellable for the has asked for permissions publisher subscription.
     private var hasAskedForPermissionsCancellable: AnyCancellable?
 
-    /// Initializes the system menu bar repository.
-    /// - Parameters:
-    ///   - getShowGroupsUseCase: The use case for accessing show groups setting
-    ///   - getHasAskedForScreenCapturePermissionsUseCase: The use case for checking permission request status
-    ///   - setHasAskedForScreenCapturePermissionsUseCase: The use case for setting permission request status
-    public init(
-        getShowGroupsUseCase: GetShowGroupsUseCase,
-        getHasAskedForScreenCapturePermissionsUseCase: GetHasAskedForScreenCapturePermissionsUseCase,
-        setHasAskedForScreenCapturePermissionsUseCase: SetHasAskedForScreenCapturePermissionsUseCase
-    ) {
-        self.getShowGroupsUseCase = getShowGroupsUseCase
-        self.getHasAskedForScreenCapturePermissionsUseCase = getHasAskedForScreenCapturePermissionsUseCase
-        self.setHasAskedForScreenCapturePermissionsUseCase = setHasAskedForScreenCapturePermissionsUseCase
-
+    /// Observes group and screen capture settings while tracking the menu bar.
+    public init(configurationGateway: ConfigurationGateway) {
+        self.configurationGateway = configurationGateway
         setupShowGroupsSubscription()
         setupScreenStateObservers()
         setupActiveSpaceObserver()
@@ -120,7 +102,7 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
 
     /// Sets up the show groups publisher subscription.
     private func setupShowGroupsSubscription() {
-        showGroupsCancellable = getShowGroupsUseCase.execute()
+        showGroupsCancellable = configurationGateway.showGroupsPublisher
             .sink { [weak self] value in
                 self?.showGroupsEnabled = value
             }
@@ -144,7 +126,7 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
         }
 
         // Check if we've already asked the user
-        hasAskedForPermissionsCancellable = getHasAskedForScreenCapturePermissionsUseCase.execute()
+        hasAskedForPermissionsCancellable = configurationGateway.hasAskedForScreenCapturePermissionsPublisher
             .sink { [weak self] hasAsked in
                 guard let self, !hasAsked else { return }
 
@@ -163,7 +145,7 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
         }
 
         // Mark that we've asked for permissions
-        await setHasAskedForScreenCapturePermissionsUseCase.execute(value: true)
+        await configurationGateway.setHasAskedForScreenCapturePermissions(true)
 
         // Request permissions by calling SCShareableContent
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -630,7 +612,7 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
 
     /// Finds the Dock wallpaper window belonging to a particular display.
     private func findDesktopWallpaperWindow(on displayBounds: CGRect, windows: [WindowInfo]) -> WindowInfo? {
-        return windows.first { window in
+        windows.first { window in
             window.owningApplication?.bundleIdentifier == "com.apple.dock" &&
                 window.title?.hasPrefix("Wallpaper") == true &&
                 displayBounds.contains(CGPoint(x: window.frame.midX, y: window.frame.midY))

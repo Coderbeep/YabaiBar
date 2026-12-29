@@ -7,7 +7,7 @@ import Foundation
 
 /// Detects the native macOS fullscreen Space currently shown on each display.
 ///
-/// App window frames and AeroSpace's `window-is-fullscreen` field are not reliable
+/// App window frames and window fullscreen flags are not reliable
 /// after the native fullscreen transition. WindowServer's managed Space record is the
 /// source that distinguishes a fullscreen Space (`type == 4`) from a normal Space.
 @MainActor

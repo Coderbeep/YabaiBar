@@ -11,7 +11,7 @@ import Foundation
 ///
 /// The structure organizes configuration into logical sections:
 /// - General: Basic application settings and paths
-/// - Spaces: AeroSpace workspace display and color properties
+/// - Spaces: macOS Space display and color properties
 /// - Groups: Application grouping and organization settings
 /// - Advanced: Performance, debugging, and interaction options
 public class ConfigurationData<Mode: OptionalTypeMapping>: OptionalType
@@ -30,7 +30,7 @@ public class ConfigurationData<Mode: OptionalTypeMapping>: OptionalType
     /// General application settings including window display options and executable paths.
     public let general: Mode.GeneralSettingsType
 
-    /// Spaces-related configuration for AeroSpace workspace display and visual properties.
+    /// Spaces-related configuration for macOS Space display and visual properties.
     public let spaces: Mode.SpacesSettingsType
 
     /// Groups configuration for organizing applications into logical collections.

@@ -4,7 +4,7 @@ import SwiftUI
 
 // MARK: - Theme System
 
-// Centralized theming system for AeroSpaceBar application.
+// Centralized theming system for YabaiBar application.
 //
 // This system provides consistent typography, colors, and spacing values
 // used throughout the application to ensure visual cohesion and maintainability.

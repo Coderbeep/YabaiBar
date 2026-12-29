@@ -33,8 +33,7 @@ public final class KeyboardShortcutsRepository: KeyboardShortcutsGateway {
     /// Stored as Sendable wrapper to allow access from nonisolated deinit.
     private let keyMonitorsBox = MonitorsBox()
 
-    /// Use case for getting the current Quick Hide trigger key.
-    private let getQuickHideTriggerKeyUseCase: GetQuickHideTriggerKeyUseCase
+    private let configurationGateway: ConfigurationGateway
 
     /// Cancellable subscriptions for Combine publishers.
     private var cancellables: Set<AnyCancellable> = []
@@ -45,10 +44,9 @@ public final class KeyboardShortcutsRepository: KeyboardShortcutsGateway {
     ///
     /// Sets up the key monitors to track the configured Quick Hide trigger key state,
     /// and subscribes to trigger key changes to update the monitored modifier.
-    /// - Parameter getQuickHideTriggerKeyUseCase: Use case for getting the Quick Hide trigger key
-    public init(getQuickHideTriggerKeyUseCase: GetQuickHideTriggerKeyUseCase) {
-        self.getQuickHideTriggerKeyUseCase = getQuickHideTriggerKeyUseCase
-        currentTriggerKey = getQuickHideTriggerKeyUseCase.execute().blockingFirst()
+    public init(configurationGateway: ConfigurationGateway) {
+        self.configurationGateway = configurationGateway
+        currentTriggerKey = configurationGateway.quickHideTriggerKeyPublisher.blockingFirst()
         setupKeyMonitors()
         subscribeToTriggerKeyChanges()
     }
@@ -89,7 +87,7 @@ public final class KeyboardShortcutsRepository: KeyboardShortcutsGateway {
 
     /// Subscribes to trigger key changes and updates the monitored modifier flag.
     private func subscribeToTriggerKeyChanges() {
-        getQuickHideTriggerKeyUseCase.execute()
+        configurationGateway.quickHideTriggerKeyPublisher
             .sink { [weak self] triggerKey in
                 self?.currentTriggerKey = triggerKey
                 self?.refreshQuickHideTriggerKeyPressState()

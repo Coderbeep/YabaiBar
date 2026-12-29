@@ -4,9 +4,8 @@ import Foundation
 
 /// Spaces-related configuration settings with generic optionality support.
 ///
-/// This structure manages settings for AeroSpace workspace display, color properties,
-/// and appearance modes. Spaces represent virtual workspaces in the AeroSpace window
-/// manager, and these settings control how they appear in the menu bar interface.
+/// This structure manages settings for macOS Space display, color properties,
+/// and appearance modes. These settings control how macOS Spaces appear in the menu bar.
 /// Supports both optional and required field variants through the `OptionalTypeMapping`
 /// protocol for flexible TOML parsing and runtime usage.
 public class SpacesSettings<Mode: OptionalTypeMapping>: OptionalType

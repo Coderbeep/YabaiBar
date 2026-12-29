@@ -6,7 +6,7 @@ import XCTest
 /// UI tests for SpacesViewModel-driven UI behavior.
 ///
 /// These tests verify SpacesViewModel UI integration including:
-/// - AeroSpace running status display
+/// - yabai running status display
 /// - Wallpaper display integration
 /// - Spaces display in UI
 /// - UI configuration properties
@@ -46,14 +46,14 @@ final class SpacesViewModelUITests: XCTestCase {
         expect(state == .runningForeground || state == .runningBackground).to(beTrue())
     }
 
-    func testIsAeroSpaceRunningDisplayUI() {
+    func testIsYabaiRunningDisplayUI() {
         guard let app else {
             XCTFail("XCUIApplication should be initialized")
             return
         }
 
         // Given the app is running
-        // Then AeroSpace running status should be displayed in UI
+        // Then yabai running status should be displayed in UI
         // Status affects menu bar icon, spaces availability, etc.
         let state = app.state
         expect(state == .runningForeground || state == .runningBackground).to(beTrue())

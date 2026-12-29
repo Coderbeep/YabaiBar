@@ -24,7 +24,7 @@ final class SpacesBarVisibilityPolicyTests: XCTestCase {
         SpacesBarVisibilityPolicy.shouldHide(
             isFullscreen: isFullscreen,
             isSpacesEnabled: true,
-            isAeroSpaceRunning: true,
+            isYabaiRunning: true,
             isQuickHideEnabled: true,
             isMouseHoveringMenuBar: isHovering,
             isTriggerKeyPressed: isPressed

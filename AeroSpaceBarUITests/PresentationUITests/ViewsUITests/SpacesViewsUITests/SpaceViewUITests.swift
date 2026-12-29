@@ -42,7 +42,7 @@ final class SpaceViewUITests: XCTestCase {
             return
         }
 
-        // Given spaces are detected from AeroSpace
+        // Given spaces are detected from yabai
         // Then space views should be displayed in menu bar
         let state = app.state
         expect(state == .runningForeground || state == .runningBackground).to(

@@ -188,9 +188,9 @@ final class LoggerTests: XCTestCase {
         expect(category).toNot(beNil())
     }
 
-    func testLogCategoryAerospace() {
-        // Given aerospace category
-        let category = Logger.aerospace
+    func testLogCategoryYabai() {
+        // Given yabai category
+        let category = Logger.yabai
 
         // Then should be a valid OSLog
         expect(category).toNot(beNil())
@@ -367,7 +367,7 @@ final class LoggerTests: XCTestCase {
         // Given all categories
         let categories = [
             Logger.app,
-            Logger.aerospace,
+            Logger.yabai,
             Logger.spaces,
             Logger.config,
             Logger.userInterface,

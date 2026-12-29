@@ -8,8 +8,8 @@ import Foundation
 /// throughout the application. It belongs to the domain layer as
 /// these are business rules for error handling.
 public enum AppError: LocalizedError, Equatable {
-    /// AeroSpace is not currently running on the system.
-    case aeroSpaceNotRunning
+    /// yabai is not currently running on the system.
+    case yabaiNotRunning
 
     /// A command execution failed with a specific error message.
     case commandExecutionError(String)
@@ -26,7 +26,7 @@ public enum AppError: LocalizedError, Equatable {
     /// A localized description of the error.
     public var errorDescription: String? {
         switch self {
-        case .aeroSpaceNotRunning:
+        case .yabaiNotRunning:
             "yabai is not running"
 
         case let .commandExecutionError(message):

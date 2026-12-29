@@ -16,8 +16,8 @@ public final class GroupsViewModel: ObservableObject {
     /// Whether to show groups in the interface.
     @Published var showGroups: Bool {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setShowGroupsUseCase.execute(value: showGroups)
+            Task { [self] in
+                await configurationGateway.setShowGroups(showGroups)
             }
         }
     }
@@ -25,8 +25,8 @@ public final class GroupsViewModel: ObservableObject {
     /// The current group configuration.
     @Published var groups: [Domain.Group] {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setGroupsUseCase.execute(value: groups)
+            Task { [self] in
+                await configurationGateway.setGroups(groups)
             }
         }
     }
@@ -40,8 +40,8 @@ public final class GroupsViewModel: ObservableObject {
     /// The current groups appearance mode.
     @Published var groupsAppearanceMode: GroupsAppearanceMode {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setGroupsAppearanceModeUseCase.execute(mode: groupsAppearanceMode)
+            Task { [self] in
+                await configurationGateway.setGroupsAppearanceMode(groupsAppearanceMode)
             }
         }
     }
@@ -56,8 +56,8 @@ public final class GroupsViewModel: ObservableObject {
     /// Consolidated global groups color properties.
     @Published var globalGroupsColorProperties: ColorProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setGlobalGroupsColorPropertiesUseCase.execute(value: globalGroupsColorProperties)
+            Task { [self] in
+                await configurationGateway.setGlobalGroupsColorProperties(globalGroupsColorProperties)
             }
         }
     }
@@ -65,8 +65,8 @@ public final class GroupsViewModel: ObservableObject {
     /// Global geometric properties for groups.
     @Published var globalGroupsGeometricProperties: GeometricProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setGlobalGroupsGeometricPropertiesUseCase.execute(value: globalGroupsGeometricProperties)
+            Task { [self] in
+                await configurationGateway.setGlobalGroupsGeometricProperties(globalGroupsGeometricProperties)
             }
         }
     }
@@ -74,8 +74,8 @@ public final class GroupsViewModel: ObservableObject {
     /// Global effect properties for groups.
     @Published var globalGroupsEffectProperties: EffectProperties {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setGlobalGroupsEffectPropertiesUseCase.execute(value: globalGroupsEffectProperties)
+            Task { [self] in
+                await configurationGateway.setGlobalGroupsEffectProperties(globalGroupsEffectProperties)
             }
         }
     }
@@ -122,44 +122,15 @@ public final class GroupsViewModel: ObservableObject {
     /// Whether the foreground color overlay is enabled.
     @Published var showForegroundOverlay: Bool {
         didSet {
-            Task.detached(priority: .utility) { [self] in
-                await setShowForegroundOverlayUseCase.execute(value: showForegroundOverlay)
+            Task { [self] in
+                await configurationGateway.setShowForegroundOverlay(showForegroundOverlay)
             }
         }
     }
 
-    // MARK: - Dependencies
-
-    private let getShowGroupsUseCase: GetShowGroupsUseCase
-    private let setShowGroupsUseCase: SetShowGroupsUseCase
-    private let getGroupsUseCase: GetGroupsUseCase
-    private let setGroupsUseCase: SetGroupsUseCase
-    private let getMenuBarAppsUseCase: GetMenuBarAppsUseCase
-    private let getFeatureFlagsUseCase: GetFeatureFlagsUseCase
-    private let getGroupsAppearanceModeUseCase: GetGroupsAppearanceModeUseCase
-    private let setGroupsAppearanceModeUseCase: SetGroupsAppearanceModeUseCase
-    private let getSpacesAppearanceModeUseCase: GetSpacesAppearanceModeUseCase
-    private let getGlobalGroupsColorPropertiesUseCase: GetGlobalGroupsColorPropertiesUseCase
-    private let setGlobalGroupsColorPropertiesUseCase: SetGlobalGroupsColorPropertiesUseCase
-    private let getGlobalGroupsGeometricPropertiesUseCase: GetGlobalGroupsGeometricPropertiesUseCase
-    private let setGlobalGroupsGeometricPropertiesUseCase: SetGlobalGroupsGeometricPropertiesUseCase
-    private let getGlobalGroupsEffectPropertiesUseCase: GetGlobalGroupsEffectPropertiesUseCase
-    private let setGlobalGroupsEffectPropertiesUseCase: SetGlobalGroupsEffectPropertiesUseCase
-    private let getGlobalSpacesColorPropertiesUseCase: GetGlobalSpacesColorPropertiesUseCase
-    private let getGlobalSpacesGeometricPropertiesUseCase: GetGlobalSpacesGeometricPropertiesUseCase
-    private let getGlobalSpacesEffectPropertiesUseCase: GetGlobalSpacesEffectPropertiesUseCase
-    private let getThemeModeUseCase: GetThemeModeUseCase
-    private let getThemePresetColorPropertiesUseCase: GetThemePresetColorPropertiesUseCase
-    private let getThemePresetGeometricPropertiesUseCase: GetThemePresetGeometricPropertiesUseCase
-    private let getThemePresetEffectPropertiesUseCase: GetThemePresetEffectPropertiesUseCase
-    private let getMenuBarHeightUseCase: GetMenuBarHeightUseCase
-    private let getShowAppleButtonAsSpaceUseCase: GetShowAppleButtonAsSpaceUseCase
-    private let getAppleButtonFrameUseCase: GetAppleButtonFrameUseCase
-    private let getAppleButtonColorPropertiesUseCase: GetAppleButtonColorPropertiesUseCase
-    private let getAppleButtonGeometricPropertiesUseCase: GetAppleButtonGeometricPropertiesUseCase
-    private let getAppleButtonEffectPropertiesUseCase: GetAppleButtonEffectPropertiesUseCase
-    private let getShowForegroundOverlayUseCase: GetShowForegroundOverlayUseCase
-    private let setShowForegroundOverlayUseCase: SetShowForegroundOverlayUseCase
+    private let configurationGateway: ConfigurationGateway
+    private let systemMenuBarGateway: SystemMenuBarGateway
+    private let featureFlagsGateway: FeatureFlagsGateway
 
     /// Cancellable subscriptions for Combine publishers.
     private var cancellables: Set<AnyCancellable> = []
@@ -172,117 +143,39 @@ public final class GroupsViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    /// Initializes the groups view model with dependencies.
-    /// - Parameters:
-    ///   - getShowGroupsUseCase: The use case for getting show groups setting
-    ///   - setShowGroupsUseCase: The use case for setting show groups setting
-    ///   - getGroupsUseCase: The use case for getting group configuration
-    ///   - setGroupsUseCase: The use case for setting group configuration
-    ///   - getMenuBarAppsUseCase: The use case for getting menu bar apps
-    ///   - getFeatureFlagsUseCase: The use case for getting feature flags
-    ///   - getGroupsAppearanceModeUseCase: The use case for getting groups appearance mode
-    ///   - setGroupsAppearanceModeUseCase: The use case for setting groups appearance mode
-    ///   - getSpacesAppearanceModeUseCase: The use case for getting spaces appearance mode
-    ///   - getGlobalGroupsColorPropertiesUseCase: The use case for getting global groups color properties
-    ///   - getGlobalSpacesColorPropertiesUseCase: The use case for getting global space color properties
-    ///   - getThemeModeUseCase: The use case for getting theme mode
-    ///   - getThemePresetColorPropertiesUseCase: The use case for getting theme preset
-    ///   - getThemePresetGeometricPropertiesUseCase: The use case for getting theme preset geometric properties
-    ///   - getMenuBarHeightUseCase: Use case for getting menu bar height
-    ///   - getShowAppleButtonAsSpaceUseCase: Use case for getting show Apple Button as space setting
-    ///   - getAppleButtonFrameUseCase: Use case for getting Apple Button frame
-    ///   - getAppleButtonColorPropertiesUseCase: Use case for getting Apple Button color properties
-    ///   - getAppleButtonGeometricPropertiesUseCase: Use case for getting Apple Button geometric properties
-    ///   - getAppleButtonEffectPropertiesUseCase: Use case for getting Apple Button effect properties
-    ///   - getShowForegroundOverlayUseCase: Use case for getting show foreground overlay setting
-    ///   - setShowForegroundOverlayUseCase: Use case for setting show foreground overlay setting
     init(
-        getShowGroupsUseCase: GetShowGroupsUseCase,
-        setShowGroupsUseCase: SetShowGroupsUseCase,
-        getGroupsUseCase: GetGroupsUseCase,
-        setGroupsUseCase: SetGroupsUseCase,
-        getMenuBarAppsUseCase: GetMenuBarAppsUseCase,
-        getFeatureFlagsUseCase: GetFeatureFlagsUseCase,
-        getGroupsAppearanceModeUseCase: GetGroupsAppearanceModeUseCase,
-        setGroupsAppearanceModeUseCase: SetGroupsAppearanceModeUseCase,
-        getSpacesAppearanceModeUseCase: GetSpacesAppearanceModeUseCase,
-        getGlobalGroupsColorPropertiesUseCase: GetGlobalGroupsColorPropertiesUseCase,
-        setGlobalGroupsColorPropertiesUseCase: SetGlobalGroupsColorPropertiesUseCase,
-        getGlobalGroupsGeometricPropertiesUseCase: GetGlobalGroupsGeometricPropertiesUseCase,
-        setGlobalGroupsGeometricPropertiesUseCase: SetGlobalGroupsGeometricPropertiesUseCase,
-        getGlobalGroupsEffectPropertiesUseCase: GetGlobalGroupsEffectPropertiesUseCase,
-        setGlobalGroupsEffectPropertiesUseCase: SetGlobalGroupsEffectPropertiesUseCase,
-        getGlobalSpacesColorPropertiesUseCase: GetGlobalSpacesColorPropertiesUseCase,
-        getGlobalSpacesGeometricPropertiesUseCase: GetGlobalSpacesGeometricPropertiesUseCase,
-        getGlobalSpacesEffectPropertiesUseCase: GetGlobalSpacesEffectPropertiesUseCase,
-        getThemeModeUseCase: GetThemeModeUseCase,
-        getThemePresetColorPropertiesUseCase: GetThemePresetColorPropertiesUseCase,
-        getThemePresetGeometricPropertiesUseCase: GetThemePresetGeometricPropertiesUseCase,
-        getThemePresetEffectPropertiesUseCase: GetThemePresetEffectPropertiesUseCase,
-        getMenuBarHeightUseCase: GetMenuBarHeightUseCase,
-        getShowAppleButtonAsSpaceUseCase: GetShowAppleButtonAsSpaceUseCase,
-        getAppleButtonFrameUseCase: GetAppleButtonFrameUseCase,
-        getAppleButtonColorPropertiesUseCase: GetAppleButtonColorPropertiesUseCase,
-        getAppleButtonGeometricPropertiesUseCase: GetAppleButtonGeometricPropertiesUseCase,
-        getAppleButtonEffectPropertiesUseCase: GetAppleButtonEffectPropertiesUseCase,
-        getShowForegroundOverlayUseCase: GetShowForegroundOverlayUseCase,
-        setShowForegroundOverlayUseCase: SetShowForegroundOverlayUseCase
+        configurationGateway: ConfigurationGateway,
+        systemMenuBarGateway: SystemMenuBarGateway,
+        featureFlagsGateway: FeatureFlagsGateway
     ) {
-        self.getShowGroupsUseCase = getShowGroupsUseCase
-        self.setShowGroupsUseCase = setShowGroupsUseCase
-        self.getGroupsUseCase = getGroupsUseCase
-        self.setGroupsUseCase = setGroupsUseCase
-        self.getMenuBarAppsUseCase = getMenuBarAppsUseCase
-        self.getFeatureFlagsUseCase = getFeatureFlagsUseCase
-        self.getGroupsAppearanceModeUseCase = getGroupsAppearanceModeUseCase
-        self.setGroupsAppearanceModeUseCase = setGroupsAppearanceModeUseCase
-        self.getSpacesAppearanceModeUseCase = getSpacesAppearanceModeUseCase
-        self.getGlobalGroupsColorPropertiesUseCase = getGlobalGroupsColorPropertiesUseCase
-        self.setGlobalGroupsColorPropertiesUseCase = setGlobalGroupsColorPropertiesUseCase
-        self.getGlobalGroupsGeometricPropertiesUseCase = getGlobalGroupsGeometricPropertiesUseCase
-        self.setGlobalGroupsGeometricPropertiesUseCase = setGlobalGroupsGeometricPropertiesUseCase
-        self.getGlobalGroupsEffectPropertiesUseCase = getGlobalGroupsEffectPropertiesUseCase
-        self.setGlobalGroupsEffectPropertiesUseCase = setGlobalGroupsEffectPropertiesUseCase
-        self.getGlobalSpacesColorPropertiesUseCase = getGlobalSpacesColorPropertiesUseCase
-        self.getGlobalSpacesGeometricPropertiesUseCase = getGlobalSpacesGeometricPropertiesUseCase
-        self.getGlobalSpacesEffectPropertiesUseCase = getGlobalSpacesEffectPropertiesUseCase
-        self.getThemeModeUseCase = getThemeModeUseCase
-        self.getThemePresetColorPropertiesUseCase = getThemePresetColorPropertiesUseCase
-        self.getThemePresetGeometricPropertiesUseCase = getThemePresetGeometricPropertiesUseCase
-        self.getThemePresetEffectPropertiesUseCase = getThemePresetEffectPropertiesUseCase
-        self.getMenuBarHeightUseCase = getMenuBarHeightUseCase
-        self.getShowAppleButtonAsSpaceUseCase = getShowAppleButtonAsSpaceUseCase
-        self.getAppleButtonFrameUseCase = getAppleButtonFrameUseCase
-        self.getAppleButtonColorPropertiesUseCase = getAppleButtonColorPropertiesUseCase
-        self.getAppleButtonGeometricPropertiesUseCase = getAppleButtonGeometricPropertiesUseCase
-        self.getAppleButtonEffectPropertiesUseCase = getAppleButtonEffectPropertiesUseCase
-        self.getShowForegroundOverlayUseCase = getShowForegroundOverlayUseCase
-        self.setShowForegroundOverlayUseCase = setShowForegroundOverlayUseCase
+        self.configurationGateway = configurationGateway
+        self.systemMenuBarGateway = systemMenuBarGateway
+        self.featureFlagsGateway = featureFlagsGateway
 
         // Initialize with current values
-        showGroups = getShowGroupsUseCase.execute().blockingFirst()
-        groups = getGroupsUseCase.execute().blockingFirst()
-        menuBarApps = getMenuBarAppsUseCase.execute().blockingFirst()
-        isGroupsFeatureEnabled = getFeatureFlagsUseCase.execute().blockingFirst().enableGroups
-        spacesAppearanceMode = getSpacesAppearanceModeUseCase.execute().blockingFirst()
-        groupsAppearanceMode = getGroupsAppearanceModeUseCase.execute().blockingFirst()
-        globalGroupsColorProperties = getGlobalGroupsColorPropertiesUseCase.execute().blockingFirst()
-        globalGroupsGeometricProperties = getGlobalGroupsGeometricPropertiesUseCase.execute().blockingFirst()
-        globalGroupsEffectProperties = getGlobalGroupsEffectPropertiesUseCase.execute().blockingFirst()
-        globalSpacesColorProperties = getGlobalSpacesColorPropertiesUseCase.execute().blockingFirst()
-        globalSpacesGeometricProperties = getGlobalSpacesGeometricPropertiesUseCase.execute().blockingFirst()
-        globalSpacesEffectProperties = getGlobalSpacesEffectPropertiesUseCase.execute().blockingFirst()
-        themeMode = getThemeModeUseCase.execute().blockingFirst()
-        themePresetColorProperties = getThemePresetColorPropertiesUseCase.execute().blockingFirst()
-        themePresetGeometricProperties = getThemePresetGeometricPropertiesUseCase.execute().blockingFirst()
-        themePresetEffectProperties = getThemePresetEffectPropertiesUseCase.execute().blockingFirst()
-        menuBarHeight = getMenuBarHeightUseCase.execute().blockingFirst()
-        showAppleButtonAsSpace = getShowAppleButtonAsSpaceUseCase.execute().blockingFirst()
-        appleButtonFrame = getAppleButtonFrameUseCase.execute().blockingFirst()
-        appleButtonColorProperties = getAppleButtonColorPropertiesUseCase.execute().blockingFirst()
-        appleButtonGeometricProperties = getAppleButtonGeometricPropertiesUseCase.execute().blockingFirst()
-        appleButtonEffectProperties = getAppleButtonEffectPropertiesUseCase.execute().blockingFirst()
-        showForegroundOverlay = getShowForegroundOverlayUseCase.execute().blockingFirst()
+        showGroups = configurationGateway.showGroupsPublisher.blockingFirst()
+        groups = configurationGateway.groupsPublisher.blockingFirst()
+        menuBarApps = systemMenuBarGateway.menuBarAppsPublisher.blockingFirst()
+        isGroupsFeatureEnabled = featureFlagsGateway.featureFlagsPublisher.blockingFirst().enableGroups
+        spacesAppearanceMode = configurationGateway.spacesAppearanceModePublisher.blockingFirst()
+        groupsAppearanceMode = configurationGateway.groupsAppearanceModePublisher.blockingFirst()
+        globalGroupsColorProperties = configurationGateway.globalGroupsColorPropertiesPublisher.blockingFirst()
+        globalGroupsGeometricProperties = configurationGateway.globalGroupsGeometricPropertiesPublisher.blockingFirst()
+        globalGroupsEffectProperties = configurationGateway.globalGroupsEffectPropertiesPublisher.blockingFirst()
+        globalSpacesColorProperties = configurationGateway.globalSpacesColorPropertiesPublisher.blockingFirst()
+        globalSpacesGeometricProperties = configurationGateway.globalSpacesGeometricPropertiesPublisher.blockingFirst()
+        globalSpacesEffectProperties = configurationGateway.globalSpacesEffectPropertiesPublisher.blockingFirst()
+        themeMode = configurationGateway.themeModePublisher.blockingFirst()
+        themePresetColorProperties = configurationGateway.themePresetColorPropertiesPublisher.blockingFirst()
+        themePresetGeometricProperties = configurationGateway.themePresetGeometricPropertiesPublisher.blockingFirst()
+        themePresetEffectProperties = configurationGateway.themePresetEffectPropertiesPublisher.blockingFirst()
+        menuBarHeight = systemMenuBarGateway.menuBarHeightPublisher.blockingFirst()
+        showAppleButtonAsSpace = configurationGateway.showAppleButtonAsSpacePublisher.blockingFirst()
+        appleButtonFrame = systemMenuBarGateway.appleButtonFramePublisher.blockingFirst()
+        appleButtonColorProperties = configurationGateway.appleButtonColorPropertiesPublisher.blockingFirst()
+        appleButtonGeometricProperties = configurationGateway.appleButtonGeometricPropertiesPublisher.blockingFirst()
+        appleButtonEffectProperties = configurationGateway.appleButtonEffectPropertiesPublisher.blockingFirst()
+        showForegroundOverlay = configurationGateway.showForegroundOverlayPublisher.blockingFirst()
 
         availableGroupsAppearanceModes = GroupsAppearanceMode.allCases
         if spacesAppearanceMode == .perSpace {
@@ -340,21 +233,18 @@ public final class GroupsViewModel: ObservableObject {
     /// Setup subscriptions for basic configuration changes
     private func setupBasicSubscriptions() {
         // Subscribe to configuration changes
-        getShowGroupsUseCase.execute()
-            .assign(to: \.showGroups, on: self)
-            .store(in: &cancellables)
+        configurationGateway.showGroupsPublisher
+            .assign(to: &$showGroups)
 
-        getGroupsUseCase.execute()
-            .assign(to: \.groups, on: self)
-            .store(in: &cancellables)
+        configurationGateway.groupsPublisher
+            .assign(to: &$groups)
 
         // Subscribe to menu bar apps changes
-        getMenuBarAppsUseCase.execute()
-            .assign(to: \.menuBarApps, on: self)
-            .store(in: &cancellables)
+        systemMenuBarGateway.menuBarAppsPublisher
+            .assign(to: &$menuBarApps)
 
         // Subscribe to feature flags changes
-        getFeatureFlagsUseCase.execute()
+        featureFlagsGateway.featureFlagsPublisher
             .sink { [weak self] featureFlags in
                 if self?.isGroupsFeatureEnabled != featureFlags.enableGroups {
                     self?.isGroupsFeatureEnabled = featureFlags.enableGroups
@@ -366,12 +256,11 @@ public final class GroupsViewModel: ObservableObject {
     /// Setup subscriptions for groups global appearance configuration changes
     private func setupGroupsAppearanceSubscriptions() {
         // Subscribe to groups appearance mode changes
-        getGroupsAppearanceModeUseCase.execute()
-            .assign(to: \.groupsAppearanceMode, on: self)
-            .store(in: &cancellables)
+        configurationGateway.groupsAppearanceModePublisher
+            .assign(to: &$groupsAppearanceMode)
 
         // Subscribe to spaces appearance mode changes
-        getSpacesAppearanceModeUseCase.execute()
+        configurationGateway.spacesAppearanceModePublisher
             .sink { [weak self] spacesAppearanceMode in
                 guard let self else { return }
 
@@ -396,71 +285,55 @@ public final class GroupsViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        getGlobalGroupsColorPropertiesUseCase.execute()
-            .assign(to: \.globalGroupsColorProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.globalGroupsColorPropertiesPublisher
+            .assign(to: &$globalGroupsColorProperties)
 
-        getGlobalGroupsGeometricPropertiesUseCase.execute()
-            .assign(to: \.globalGroupsGeometricProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.globalGroupsGeometricPropertiesPublisher
+            .assign(to: &$globalGroupsGeometricProperties)
 
-        getGlobalGroupsEffectPropertiesUseCase.execute()
-            .assign(to: \.globalGroupsEffectProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.globalGroupsEffectPropertiesPublisher
+            .assign(to: &$globalGroupsEffectProperties)
 
-        getGlobalSpacesColorPropertiesUseCase.execute()
-            .assign(to: \.globalSpacesColorProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.globalSpacesColorPropertiesPublisher
+            .assign(to: &$globalSpacesColorProperties)
 
-        getGlobalSpacesGeometricPropertiesUseCase.execute()
-            .assign(to: \.globalSpacesGeometricProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.globalSpacesGeometricPropertiesPublisher
+            .assign(to: &$globalSpacesGeometricProperties)
 
-        getGlobalSpacesEffectPropertiesUseCase.execute()
-            .assign(to: \.globalSpacesEffectProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.globalSpacesEffectPropertiesPublisher
+            .assign(to: &$globalSpacesEffectProperties)
 
-        getThemeModeUseCase.execute()
-            .assign(to: \.themeMode, on: self)
-            .store(in: &cancellables)
+        configurationGateway.themeModePublisher
+            .assign(to: &$themeMode)
 
-        getThemePresetColorPropertiesUseCase.execute()
-            .assign(to: \.themePresetColorProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.themePresetColorPropertiesPublisher
+            .assign(to: &$themePresetColorProperties)
 
-        getThemePresetGeometricPropertiesUseCase.execute()
-            .assign(to: \.themePresetGeometricProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.themePresetGeometricPropertiesPublisher
+            .assign(to: &$themePresetGeometricProperties)
 
-        getThemePresetEffectPropertiesUseCase.execute()
-            .assign(to: \.themePresetEffectProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.themePresetEffectPropertiesPublisher
+            .assign(to: &$themePresetEffectProperties)
 
-        getMenuBarHeightUseCase.execute()
-            .assign(to: \.menuBarHeight, on: self)
-            .store(in: &cancellables)
+        systemMenuBarGateway.menuBarHeightPublisher
+            .assign(to: &$menuBarHeight)
 
-        getShowAppleButtonAsSpaceUseCase.execute()
-            .assign(to: \.showAppleButtonAsSpace, on: self)
-            .store(in: &cancellables)
+        configurationGateway.showAppleButtonAsSpacePublisher
+            .assign(to: &$showAppleButtonAsSpace)
 
-        getAppleButtonFrameUseCase.execute()
-            .assign(to: \.appleButtonFrame, on: self)
-            .store(in: &cancellables)
+        systemMenuBarGateway.appleButtonFramePublisher
+            .assign(to: &$appleButtonFrame)
 
-        getAppleButtonColorPropertiesUseCase.execute()
-            .assign(to: \.appleButtonColorProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.appleButtonColorPropertiesPublisher
+            .assign(to: &$appleButtonColorProperties)
 
-        getAppleButtonGeometricPropertiesUseCase.execute()
-            .assign(to: \.appleButtonGeometricProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.appleButtonGeometricPropertiesPublisher
+            .assign(to: &$appleButtonGeometricProperties)
 
-        getAppleButtonEffectPropertiesUseCase.execute()
-            .assign(to: \.appleButtonEffectProperties, on: self)
-            .store(in: &cancellables)
+        configurationGateway.appleButtonEffectPropertiesPublisher
+            .assign(to: &$appleButtonEffectProperties)
 
-        getShowForegroundOverlayUseCase.execute()
+        configurationGateway.showForegroundOverlayPublisher
             .sink { [weak self] value in
                 if self?.showForegroundOverlay != value {
                     self?.showForegroundOverlay = value
@@ -471,7 +344,7 @@ public final class GroupsViewModel: ObservableObject {
 
     /// Setup menu bar apps subscription with change handling
     private func setupMenuBarAppsSubscriptions() {
-        getMenuBarAppsUseCase.execute()
+        systemMenuBarGateway.menuBarAppsPublisher
             .sink { [weak self] newMenuBarApps in
                 guard let self else { return }
 

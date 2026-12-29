@@ -132,7 +132,7 @@ final class MockSystemMenuBarGateway: SystemMenuBarGateway {
 final class MockConfigurationGateway: ConfigurationGateway {
     // Publishers
     private let showWindowTitlesSubject = CurrentValueSubject<Bool, Never>(true)
-    private let aeroSpacePathSubject = CurrentValueSubject<String, Never>("/usr/local/bin/aerospace")
+    private let yabaiPathSubject = CurrentValueSubject<String, Never>("/usr/local/bin/yabai")
     private let focusWindowOnClickSubject = CurrentValueSubject<Bool, Never>(false)
     private let showEmptySpacesSubject = CurrentValueSubject<Bool, Never>(true)
     private let hiddenSpacesSubject = CurrentValueSubject<[String], Never>([])
@@ -141,8 +141,7 @@ final class MockConfigurationGateway: ConfigurationGateway {
     private let enablePerformanceMetricsSubject = CurrentValueSubject<Bool, Never>(false)
     private let isOptimizedPerformanceEnabledSubject = CurrentValueSubject<Bool, Never>(true)
     private let logLevelSubject = CurrentValueSubject<Logger.Level, Never>(.info)
-    private let currentAeroSpaceVersionSubject = CurrentValueSubject<String?, Never>("v1.0.0")
-    private let configFilePathSubject = CurrentValueSubject<String, Never>("~/.config/aerospacebar/aerospacebar.toml")
+    private let configFilePathSubject = CurrentValueSubject<String, Never>("~/.config/yabaibar/yabaibar.toml")
     private let hasAskedForScreenCapturePermissionsSubject = CurrentValueSubject<Bool, Never>(false)
     private let spacesColorPropertiesSubject = CurrentValueSubject<[ColorProperties], Never>([])
     private let spacesGeometricPropertiesSubject = CurrentValueSubject<[GeometricProperties], Never>([])
@@ -203,8 +202,8 @@ final class MockConfigurationGateway: ConfigurationGateway {
         showWindowTitlesSubject.eraseToAnyPublisher()
     }
 
-    var aeroSpacePathPublisher: AnyPublisher<String, Never> {
-        aeroSpacePathSubject.eraseToAnyPublisher()
+    var yabaiPathPublisher: AnyPublisher<String, Never> {
+        yabaiPathSubject.eraseToAnyPublisher()
     }
 
     var focusWindowOnClickPublisher: AnyPublisher<Bool, Never> {
@@ -237,10 +236,6 @@ final class MockConfigurationGateway: ConfigurationGateway {
 
     var logLevelPublisher: AnyPublisher<Logger.Level, Never> {
         logLevelSubject.eraseToAnyPublisher()
-    }
-
-    var currentAeroSpaceVersionPublisher: AnyPublisher<String?, Never> {
-        currentAeroSpaceVersionSubject.eraseToAnyPublisher()
     }
 
     var configFilePathPublisher: AnyPublisher<String, Never> {
@@ -354,10 +349,6 @@ final class MockConfigurationGateway: ConfigurationGateway {
     /// Methods
     func setShowWindowTitles(_ value: Bool) {
         showWindowTitlesSubject.send(value)
-    }
-
-    func setAeroSpacePath(_ path: String) {
-        aeroSpacePathSubject.send(path)
     }
 
     func setFocusWindowOnClick(_ value: Bool) {
@@ -501,10 +492,6 @@ final class MockConfigurationGateway: ConfigurationGateway {
     }
 
     func checkForUpdates() { }
-    func openAeroSpaceConfig() { }
-    func getAeroSpaceConfigPath() -> URL {
-        URL(fileURLWithPath: "/tmp/aerospace.toml")
-    }
 
     func getConfigFilePath() -> String {
         configFilePathSubject.value

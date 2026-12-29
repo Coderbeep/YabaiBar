@@ -3,11 +3,11 @@
 import Nimble
 import XCTest
 
-/// UI tests for AeroSpaceBar app launch and basic functionality.
+/// UI tests for YabaiBar app launch and basic functionality.
 ///
 /// These tests verify that app launches correctly and basic menu bar integration works.
 @MainActor
-final class AeroSpaceBarAppUITests: XCTestCase {
+final class YabaiBarAppUITests: XCTestCase {
     private var app: XCUIApplication?
 
     override func setUp() async throws {

@@ -8,7 +8,7 @@ import Foundation
 /// to avoid co-dependencies. Logger needs to access settings without depending
 /// on ConfigurationRepository to prevent circular dependencies.
 ///
-/// All keys follow the pattern: `com.aerospacebar.preferences.{setting}`
+/// Preserve the existing storage keys so upgrades retain the config path and permission state.
 public enum UserDefaultsKeys: String, CaseIterable {
     // MARK: - Logger Configuration
 

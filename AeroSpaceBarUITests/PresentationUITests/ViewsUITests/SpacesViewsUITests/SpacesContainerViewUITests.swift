@@ -216,7 +216,7 @@ final class SpacesContainerViewUITests: XCTestCase {
 
         // Given space is clicked
         // Then onSwitchToSpace callback should be invoked
-        // with space and needWindowFocus parameters
+        // with the selected Space
         let state = app.state
         expect(state == .runningForeground || state == .runningBackground).to(
             beTrue(),

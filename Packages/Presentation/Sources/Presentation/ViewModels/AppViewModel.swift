@@ -29,40 +29,20 @@ public final class AppViewModel: ObservableObject {
         return quickHideTriggerKey.glyphSymbol
     }
 
-    // MARK: - Use Cases
+    private let configurationGateway: ConfigurationGateway
+    private let keyboardShortcutsGateway: KeyboardShortcutsGateway
 
-    /// The use case for getting Quick Hide trigger key press state.
-    private let getQuickHideTriggerKeyPressStateUseCase: GetQuickHideTriggerKeyPressStateUseCase
-
-    /// The use case for getting Quick Hide enabled state.
-    private let getQuickHideEnabledUseCase: GetQuickHideEnabledUseCase
-
-    /// The use case for getting the Quick Hide trigger key setting.
-    private let getQuickHideTriggerKeyUseCase: GetQuickHideTriggerKeyUseCase
-
-    /// Cancellable subscriptions for Combine publishers.
-    private var cancellables: Set<AnyCancellable> = []
-
-    /// Initializes the app ViewModel with the specified dependencies.
-    ///
-    /// This initializer sets up all use cases and begins monitoring for state updates.
-    /// - Parameters:
-    ///   - getQuickHideTriggerKeyPressStateUseCase: Use case for getting trigger key press state
-    ///   - getQuickHideEnabledUseCase: Use case for getting Quick Hide enabled state
-    ///   - getQuickHideTriggerKeyUseCase: Use case for getting the configured trigger key
     init(
-        getQuickHideTriggerKeyPressStateUseCase: GetQuickHideTriggerKeyPressStateUseCase,
-        getQuickHideEnabledUseCase: GetQuickHideEnabledUseCase,
-        getQuickHideTriggerKeyUseCase: GetQuickHideTriggerKeyUseCase
+        configurationGateway: ConfigurationGateway,
+        keyboardShortcutsGateway: KeyboardShortcutsGateway
     ) {
-        self.getQuickHideTriggerKeyPressStateUseCase = getQuickHideTriggerKeyPressStateUseCase
-        self.getQuickHideEnabledUseCase = getQuickHideEnabledUseCase
-        self.getQuickHideTriggerKeyUseCase = getQuickHideTriggerKeyUseCase
+        self.configurationGateway = configurationGateway
+        self.keyboardShortcutsGateway = keyboardShortcutsGateway
 
-        // Load initial values from use cases
-        isQuickHideTriggerKeyPressed = getQuickHideTriggerKeyPressStateUseCase.execute().blockingFirst()
-        isQuickHideEnabled = getQuickHideEnabledUseCase.execute().blockingFirst()
-        quickHideTriggerKey = getQuickHideTriggerKeyUseCase.execute().blockingFirst()
+        // Load initial values from the current gateway state
+        isQuickHideTriggerKeyPressed = keyboardShortcutsGateway.quickHideTriggerKeyPressStatePublisher.blockingFirst()
+        isQuickHideEnabled = configurationGateway.quickHideEnabledPublisher.blockingFirst()
+        quickHideTriggerKey = configurationGateway.quickHideTriggerKeyPublisher.blockingFirst()
 
         setupReactiveSubscriptions()
     }
@@ -74,16 +54,13 @@ public final class AppViewModel: ObservableObject {
     /// This method establishes Combine subscriptions to monitor changes
     /// in Quick Hide trigger key press state, enabled state, and trigger key setting.
     private func setupReactiveSubscriptions() {
-        getQuickHideTriggerKeyPressStateUseCase.execute()
-            .sink { [weak self] value in self?.isQuickHideTriggerKeyPressed = value }
-            .store(in: &cancellables)
+        keyboardShortcutsGateway.quickHideTriggerKeyPressStatePublisher
+            .assign(to: &$isQuickHideTriggerKeyPressed)
 
-        getQuickHideEnabledUseCase.execute()
-            .sink { [weak self] value in self?.isQuickHideEnabled = value }
-            .store(in: &cancellables)
+        configurationGateway.quickHideEnabledPublisher
+            .assign(to: &$isQuickHideEnabled)
 
-        getQuickHideTriggerKeyUseCase.execute()
-            .sink { [weak self] value in self?.quickHideTriggerKey = value }
-            .store(in: &cancellables)
+        configurationGateway.quickHideTriggerKeyPublisher
+            .assign(to: &$quickHideTriggerKey)
     }
 }

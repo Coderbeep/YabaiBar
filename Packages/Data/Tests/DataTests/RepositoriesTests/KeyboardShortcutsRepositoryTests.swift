@@ -31,8 +31,7 @@ final class KeyboardShortcutsRepositoryTests: XCTestCase {
             return
         }
 
-        let useCase = GetQuickHideTriggerKeyUseCase(configurationGateway: configGateway)
-        repository = KeyboardShortcutsRepository(getQuickHideTriggerKeyUseCase: useCase)
+        repository = KeyboardShortcutsRepository(configurationGateway: configGateway)
     }
 
     override func tearDown() async throws {
@@ -115,10 +114,8 @@ final class KeyboardShortcutsRepositoryTests: XCTestCase {
         // Given repository instance
         guard let mockConfigGateway else { return }
 
-        let useCase = GetQuickHideTriggerKeyUseCase(configurationGateway: mockConfigGateway)
-        var testRepository: KeyboardShortcutsRepository? = KeyboardShortcutsRepository(
-            getQuickHideTriggerKeyUseCase: useCase
-        )
+        var testRepository: KeyboardShortcutsRepository? =
+            KeyboardShortcutsRepository(configurationGateway: mockConfigGateway)
         expect(testRepository).toNot(beNil())
 
         // When deallocating repository
@@ -132,10 +129,8 @@ final class KeyboardShortcutsRepositoryTests: XCTestCase {
         guard let mockConfigGateway else { return }
 
         // Given multiple repository instances
-        let useCase1 = GetQuickHideTriggerKeyUseCase(configurationGateway: mockConfigGateway)
-        let useCase2 = GetQuickHideTriggerKeyUseCase(configurationGateway: mockConfigGateway)
-        let repository1 = KeyboardShortcutsRepository(getQuickHideTriggerKeyUseCase: useCase1)
-        let repository2 = KeyboardShortcutsRepository(getQuickHideTriggerKeyUseCase: useCase2)
+        let repository1 = KeyboardShortcutsRepository(configurationGateway: mockConfigGateway)
+        let repository2 = KeyboardShortcutsRepository(configurationGateway: mockConfigGateway)
         var received1 = false
         var received2 = false
 

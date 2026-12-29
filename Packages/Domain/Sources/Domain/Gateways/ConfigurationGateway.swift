@@ -17,8 +17,8 @@ public protocol ConfigurationGateway {
     /// Publisher that emits show window titles updates.
     var showWindowTitlesPublisher: AnyPublisher<Bool, Never> { get }
 
-    /// Publisher that emits AeroSpace path updates.
-    var aeroSpacePathPublisher: AnyPublisher<String, Never> { get }
+    /// Publisher that emits yabai path updates.
+    var yabaiPathPublisher: AnyPublisher<String, Never> { get }
 
     /// Publisher that emits focus window on click updates.
     var focusWindowOnClickPublisher: AnyPublisher<Bool, Never> { get }
@@ -121,8 +121,6 @@ public protocol ConfigurationGateway {
     // MARK: - Async Setters (trigger updates via publishers)
 
     func setShowWindowTitles(_ value: Bool) async
-
-    func setAeroSpacePath(_ path: String) async
 
     func setFocusWindowOnClick(_ value: Bool) async
 

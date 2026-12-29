@@ -4,7 +4,7 @@ import Foundation
 import os.log
 import os.signpost
 
-/// Enhanced centralized logging system for AeroSpaceBar.
+/// Enhanced centralized logging system for YabaiBar.
 ///
 /// This system provides:
 /// - Runtime log level control
@@ -93,25 +93,25 @@ public enum Logger {
     // MARK: - Log Categories
 
     /// Log category for application lifecycle events.
-    public static let app = OSLog(subsystem: "com.rdrkr.AeroSpaceBar", category: "app")
+    public static let app = OSLog(subsystem: "com.coderbeep.YabaiBar", category: "app")
 
-    /// Log category for AeroSpace CLI operations.
-    public static let aerospace = OSLog(subsystem: "com.rdrkr.AeroSpaceBar", category: "aerospace")
+    /// Log category for yabai CLI operations.
+    public static let yabai = OSLog(subsystem: "com.coderbeep.YabaiBar", category: "yabai")
 
     /// Log category for spaces and windows management.
-    public static let spaces = OSLog(subsystem: "com.rdrkr.AeroSpaceBar", category: "spaces")
+    public static let spaces = OSLog(subsystem: "com.coderbeep.YabaiBar", category: "spaces")
 
     /// Log category for configuration and settings.
-    public static let config = OSLog(subsystem: "com.rdrkr.AeroSpaceBar", category: "config")
+    public static let config = OSLog(subsystem: "com.coderbeep.YabaiBar", category: "config")
 
     /// Log category for UI and presentation layer.
-    public static let userInterface = OSLog(subsystem: "com.rdrkr.AeroSpaceBar", category: "ui")
+    public static let userInterface = OSLog(subsystem: "com.coderbeep.YabaiBar", category: "ui")
 
     /// Log category for data layer operations.
-    public static let data = OSLog(subsystem: "com.rdrkr.AeroSpaceBar", category: "data")
+    public static let data = OSLog(subsystem: "com.coderbeep.YabaiBar", category: "data")
 
     /// Log category for performance metrics.
-    public static let performance = OSLog(subsystem: "com.rdrkr.AeroSpaceBar", category: "performance")
+    public static let performance = OSLog(subsystem: "com.coderbeep.YabaiBar", category: "performance")
 
     // MARK: - Signpost IDs for Performance Tracking
 

@@ -23,7 +23,7 @@ final class AppViewModelTests: XCTestCase {
         try await super.setUp()
         cancellables = Set<AnyCancellable>()
 
-        // Initialize with trigger key not pressed using real use cases with mock gateways
+        // Initialize with trigger key not pressed using mock gateways
         mockKeyboardShortcutsGateway = MockKeyboardShortcutsGateway(isPressed: false)
         mockConfigurationGateway = MockConfigurationGateway()
         guard
@@ -34,15 +34,7 @@ final class AppViewModelTests: XCTestCase {
             return
         }
 
-        let pressStateUseCase = GetQuickHideTriggerKeyPressStateUseCase(keyboardShortcutsGateway: keyboardGateway)
-        let enabledUseCase = GetQuickHideEnabledUseCase(configurationGateway: configGateway)
-        let triggerKeyUseCase = GetQuickHideTriggerKeyUseCase(configurationGateway: configGateway)
-
-        viewModel = AppViewModel(
-            getQuickHideTriggerKeyPressStateUseCase: pressStateUseCase,
-            getQuickHideEnabledUseCase: enabledUseCase,
-            getQuickHideTriggerKeyUseCase: triggerKeyUseCase
-        )
+        viewModel = AppViewModel(configurationGateway: configGateway, keyboardShortcutsGateway: keyboardGateway)
     }
 
     override func tearDown() async throws {
@@ -74,16 +66,7 @@ final class AppViewModelTests: XCTestCase {
             return
         }
 
-        let pressStateUseCase = GetQuickHideTriggerKeyPressStateUseCase(keyboardShortcutsGateway: keyboardGateway)
-        let enabledUseCase = GetQuickHideEnabledUseCase(configurationGateway: configGateway)
-        let triggerKeyUseCase = GetQuickHideTriggerKeyUseCase(configurationGateway: configGateway)
-
-        // When initializing view model
-        viewModel = AppViewModel(
-            getQuickHideTriggerKeyPressStateUseCase: pressStateUseCase,
-            getQuickHideEnabledUseCase: enabledUseCase,
-            getQuickHideTriggerKeyUseCase: triggerKeyUseCase
-        )
+        viewModel = AppViewModel(configurationGateway: configGateway, keyboardShortcutsGateway: keyboardGateway)
 
         // Then should reflect pressed state
         expect(self.viewModel?.isQuickHideTriggerKeyPressed) == true

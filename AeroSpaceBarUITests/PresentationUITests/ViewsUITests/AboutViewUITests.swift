@@ -121,7 +121,7 @@ final class AboutViewUITests: XCTestCase {
         // Given the app is running
         // When About window is shown
         // Then acknowledgements section should be present
-        // (Typically credits AeroSpace, dependencies, etc.)
+        // (Typically credits Yabai, dependencies, etc.)
 
         let state = app.state
         expect(state == .runningForeground || state == .runningBackground).to(

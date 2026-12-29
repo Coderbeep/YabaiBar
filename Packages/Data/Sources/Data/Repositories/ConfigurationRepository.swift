@@ -8,9 +8,9 @@ import Foundation
 import SwiftUI
 internal import TOMLKit
 
-/// Normalizes and validates user-provided AeroSpace executable paths before they
+/// Normalizes and validates user-provided yabai executable paths before they
 /// can replace the last known-good path used by the live event and CLI clients.
-internal enum AeroSpaceExecutablePathValidator {
+internal enum YabaiExecutablePathValidator {
     internal static func validatedPath(
         _ path: String,
         fallback: () -> String,
@@ -48,8 +48,8 @@ public final class ConfigurationRepository: ConfigurationGateway {
         ConfigurationDefaults.showWindowTitles
     )
 
-    /// Subject for AeroSpace path.
-    private let aeroSpacePathSubject = CurrentValueSubject<String, Never>(
+    /// Subject for yabai path.
+    private let yabaiPathSubject = CurrentValueSubject<String, Never>(
         ""
     )
 
@@ -205,8 +205,8 @@ public final class ConfigurationRepository: ConfigurationGateway {
         showWindowTitlesSubject.eraseToAnyPublisher()
     }
 
-    public var aeroSpacePathPublisher: AnyPublisher<String, Never> {
-        aeroSpacePathSubject.eraseToAnyPublisher()
+    public var yabaiPathPublisher: AnyPublisher<String, Never> {
+        yabaiPathSubject.eraseToAnyPublisher()
     }
 
     public var focusWindowOnClickPublisher: AnyPublisher<Bool, Never> {
@@ -365,7 +365,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
         get {
             GeneralSettings<RequiredMode>(
                 showWindowTitles: showWindowTitlesSubject.value,
-                aeroSpacePath: aeroSpacePathSubject.value,
+                yabaiPath: yabaiPathSubject.value,
                 themeMode: themeModeSubject.value,
                 themePresetColorProperties: themePresetColorPropertiesSubject.value,
                 themePresetGeometricProperties: themePresetGeometricPropertiesSubject.value,
@@ -377,7 +377,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
         set {
             showWindowTitlesSubject.send(newValue.showWindowTitles)
-            updateAeroSpacePathIfValid(newValue.aeroSpacePath)
+            updateYabaiPathIfValid(newValue.yabaiPath)
             themeModeSubject.send(newValue.themeMode)
             themePresetColorPropertiesSubject.send(newValue.themePresetColorProperties)
             themePresetGeometricPropertiesSubject.send(newValue.themePresetGeometricProperties)
@@ -475,7 +475,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Initializer for the configuration gateway.
     public init() {
-        loadInitialAeroSpaceConfiguration()
+        yabaiPathSubject.send(resolveYabaiPath())
         loadApplicationSettings()
 
         // Setup file monitoring
@@ -488,14 +488,6 @@ public final class ConfigurationRepository: ConfigurationGateway {
     }
 
     // MARK: - Private Helper Methods
-
-    /// Load initial configuration values and emit to subjects.
-    /// This includes checking paths and setting up default configurations.
-    private func loadInitialAeroSpaceConfiguration() {
-        // Set AeroSpace path using auto-detection
-        let resolvedPath = resolveAeroSpacePath()
-        aeroSpacePathSubject.send(resolvedPath)
-    }
 
     /// Load application settings from TOML configuration.
     private func loadApplicationSettings() {
@@ -540,7 +532,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Resolves the yabai path following the expected initialization logic.
     /// - Returns: A valid yabai path or the Homebrew default if not found.
-    private func resolveAeroSpacePath() -> String {
+    private func resolveYabaiPath() -> String {
         let defaultPath = "/opt/homebrew/bin/yabai"
         let candidates = [
             defaultPath,
@@ -575,50 +567,29 @@ public final class ConfigurationRepository: ConfigurationGateway {
         }
     }
 
-    /// Sets the AeroSpace path and emits update.
-    public func setAeroSpacePath(_ path: String) {
-        guard let resolvedPath = validatedAeroSpacePath(path) else {
-            Logger.warning(
-                "Ignoring invalid AeroSpace executable path",
-                category: Logger.config,
-                metadata: ["path": path]
-            )
-            return
-        }
-
-        guard resolvedPath != aeroSpacePathSubject.value else { return }
-
-        aeroSpacePathSubject.send(resolvedPath)
-        Task {
-            if !isUpdatingFromFile {
-                saveConfigurationToFile()
-            }
-        }
-    }
-
     /// Returns a normalized executable path or `nil` without replacing the
     /// repository's last known-good value.
-    private func validatedAeroSpacePath(_ path: String) -> String? {
-        AeroSpaceExecutablePathValidator.validatedPath(
+    private func validatedYabaiPath(_ path: String) -> String? {
+        YabaiExecutablePathValidator.validatedPath(
             path,
-            fallback: resolveAeroSpacePath,
+            fallback: resolveYabaiPath,
             isExecutable: FileManager.default.isExecutableFile(atPath:)
         )
     }
 
     /// Applies a configuration-file path only when it points to an executable.
     /// Invalid persisted values are ignored so startup can keep the auto-detected path.
-    private func updateAeroSpacePathIfValid(_ path: String) {
-        guard let resolvedPath = validatedAeroSpacePath(path) else {
+    private func updateYabaiPathIfValid(_ path: String) {
+        guard let resolvedPath = validatedYabaiPath(path) else {
             Logger.warning(
-                "Ignoring invalid AeroSpace executable path from configuration",
+                "Ignoring invalid yabai executable path from configuration",
                 category: Logger.config,
                 metadata: ["path": path]
             )
             return
         }
 
-        aeroSpacePathSubject.send(resolvedPath)
+        yabaiPathSubject.send(resolvedPath)
     }
 
     /// Sets whether to focus window on click and emits update.
@@ -1090,7 +1061,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
         setConfigFilePath(ConfigurationDefaults.configFilePath)
         setHasAskedForScreenCapturePermissions(false)
-        loadInitialAeroSpaceConfiguration()
+        yabaiPathSubject.send(resolveYabaiPath())
         showWindowTitlesSubject.send(ConfigurationDefaults.showWindowTitles)
         focusWindowOnClickSubject.send(ConfigurationDefaults.focusWindowOnClick)
         showEmptySpacesSubject.send(ConfigurationDefaults.showEmptySpaces)
@@ -1291,7 +1262,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
         // Add header comment
         let header = """
-        # AeroSpaceBar Configuration File
+        # YabaiBar Configuration File
         # This file stores all your settings in TOML format.
         # Changes are automatically saved when modified through the UI.
         # You can edit this file directly - changes will be reflected immediately.
@@ -1369,8 +1340,17 @@ internal extension TOMLDecoder {
         from tomlString: String,
         defaultValue: T.RequiredVariant
     ) throws -> T.RequiredVariant {
-        try T.decode(
-            from: TOMLDecoder().decode(T.OptionalVariant.self, from: TOMLTable(string: tomlString)),
+        let table = try TOMLTable(string: tomlString)
+        if
+            let general = table["general"]?.table,
+            general["yabai-path"] == nil,
+            let legacyPath = general["aerospace-path"]?.string
+        {
+            // Preserve the executable selected by older YabaiBar versions.
+            general["yabai-path"] = legacyPath
+        }
+        return try T.decode(
+            from: decode(T.OptionalVariant.self, from: table),
             defaultValue: defaultValue
         )
     }

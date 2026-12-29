@@ -8,12 +8,12 @@ import XCTest
 final class AppErrorTests: XCTestCase {
     // MARK: - Case Tests
 
-    func testAeroSpaceNotRunningCase() {
-        // Given aeroSpaceNotRunning error
-        let error = AppError.aeroSpaceNotRunning
+    func testYabaiNotRunningCase() {
+        // Given yabaiNotRunning error
+        let error = AppError.yabaiNotRunning
 
         // Then should match expected case
-        expect(error) == .aeroSpaceNotRunning
+        expect(error) == .yabaiNotRunning
     }
 
     func testCommandExecutionErrorCase() {
@@ -62,10 +62,10 @@ final class AppErrorTests: XCTestCase {
 
     // MARK: - Equality Tests
 
-    func testEqualityForAeroSpaceNotRunning() {
-        // Given two aeroSpaceNotRunning errors
-        let error1 = AppError.aeroSpaceNotRunning
-        let error2 = AppError.aeroSpaceNotRunning
+    func testEqualityForYabaiNotRunning() {
+        // Given two yabaiNotRunning errors
+        let error1 = AppError.yabaiNotRunning
+        let error2 = AppError.yabaiNotRunning
 
         // Then they should be equal
         expect(error1) == error2
@@ -100,17 +100,17 @@ final class AppErrorTests: XCTestCase {
 
     func testInequalityBetweenDifferentCases() {
         // Given different error cases
-        let aeroSpaceNotRunning = AppError.aeroSpaceNotRunning
+        let yabaiNotRunning = AppError.yabaiNotRunning
         let commandError = AppError.commandExecutionError("test")
         let dataFetchError = AppError.dataFetchError("test")
         let decodingError = AppError.decodingError("test")
         let serviceUnavailable = AppError.serviceUnavailable
 
         // Then they should all be different
-        expect(aeroSpaceNotRunning) != commandError
-        expect(aeroSpaceNotRunning) != dataFetchError
-        expect(aeroSpaceNotRunning) != decodingError
-        expect(aeroSpaceNotRunning) != serviceUnavailable
+        expect(yabaiNotRunning) != commandError
+        expect(yabaiNotRunning) != dataFetchError
+        expect(yabaiNotRunning) != decodingError
+        expect(yabaiNotRunning) != serviceUnavailable
         expect(commandError) != dataFetchError
         expect(commandError) != decodingError
         expect(commandError) != serviceUnavailable
@@ -121,9 +121,9 @@ final class AppErrorTests: XCTestCase {
 
     // MARK: - Error Description Tests (LocalizedError)
 
-    func testAeroSpaceNotRunningDescription() {
-        // Given aeroSpaceNotRunning error
-        let error = AppError.aeroSpaceNotRunning
+    func testYabaiNotRunningDescription() {
+        // Given yabaiNotRunning error
+        let error = AppError.yabaiNotRunning
 
         // Then should have correct description
         expect(error.errorDescription) == "yabai is not running"
@@ -163,18 +163,18 @@ final class AppErrorTests: XCTestCase {
 
     // MARK: - Pattern Matching Tests
 
-    func testPatternMatchingForAeroSpaceNotRunning() {
-        // Given aeroSpaceNotRunning error
-        let error = AppError.aeroSpaceNotRunning
+    func testPatternMatchingForYabaiNotRunning() {
+        // Given yabaiNotRunning error
+        let error = AppError.yabaiNotRunning
 
         // When pattern matching
         switch error {
-        case .aeroSpaceNotRunning:
+        case .yabaiNotRunning:
             // Then should match
             break
 
         default:
-            XCTFail("Should match aeroSpaceNotRunning case")
+            XCTFail("Should match yabaiNotRunning case")
         }
     }
 
@@ -228,7 +228,7 @@ final class AppErrorTests: XCTestCase {
     func testThrowingAppError() throws {
         /// Given a function that throws AppError
         func throwError() throws {
-            throw AppError.aeroSpaceNotRunning
+            throw AppError.yabaiNotRunning
         }
 
         // When catching the error
@@ -237,7 +237,7 @@ final class AppErrorTests: XCTestCase {
             XCTFail("Should have thrown error")
         } catch let error as AppError {
             // Then should catch as AppError
-            expect(error) == .aeroSpaceNotRunning
+            expect(error) == .yabaiNotRunning
         } catch {
             XCTFail("Should catch as AppError, not generic Error")
         }
@@ -330,7 +330,7 @@ final class AppErrorTests: XCTestCase {
 
     func testConformsToLocalizedError() {
         // Given any AppError
-        let error: Error = AppError.aeroSpaceNotRunning
+        let error: Error = AppError.yabaiNotRunning
 
         // Then should be usable as LocalizedError
         if let localizedError = error as? LocalizedError {
@@ -343,7 +343,7 @@ final class AppErrorTests: XCTestCase {
     func testLocalizedErrorDescriptionNotNil() {
         // Given all error cases
         let errors: [AppError] = [
-            .aeroSpaceNotRunning,
+            .yabaiNotRunning,
             .commandExecutionError("test"),
             .dataFetchError("test"),
             .decodingError("test"),
@@ -361,11 +361,11 @@ final class AppErrorTests: XCTestCase {
     func testUsingInResultType() {
         // Given a Result with AppError as failure type
         let successResult: Result<String, AppError> = .success("data")
-        let failureResult: Result<String, AppError> = .failure(.aeroSpaceNotRunning)
+        let failureResult: Result<String, AppError> = .failure(.yabaiNotRunning)
 
         // Then should work correctly with Result
         expect { try successResult.get() }.toNot(throwError())
-        expect { try failureResult.get() }.to(throwError(AppError.aeroSpaceNotRunning))
+        expect { try failureResult.get() }.to(throwError(AppError.yabaiNotRunning))
     }
 
     func testUsingInAsyncThrows() {

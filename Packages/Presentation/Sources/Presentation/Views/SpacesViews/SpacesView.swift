@@ -9,7 +9,7 @@ import SwiftUI
 
 /// The main spaces view that displays spaces and windows.
 ///
-/// This view provides the primary interface for the AeroSpaceBar application,
+/// This view provides the primary interface for the YabaiBar application,
 /// showing a visual representation of spaces and their associated windows
 /// in the menu bar area. It displays the desktop wallpaper as background.
 /// This view follows clean architecture principles by only interacting with ViewModels.
@@ -92,12 +92,12 @@ struct SpacesView: View {
     }
 
     /// Whether the view should be hidden based on Quick Hide trigger key + mouse hover combination, menu bar
-    /// visibility, or AeroSpace status.
+    /// visibility, or yabai status.
     private var shouldHideView: Bool {
         SpacesBarVisibilityPolicy.shouldHide(
             isFullscreen: isFullscreenOnDisplay,
             isSpacesEnabled: viewModel.isSpacesEnabled,
-            isAeroSpaceRunning: viewModel.isAeroSpaceRunning,
+            isYabaiRunning: viewModel.isYabaiRunning,
             isQuickHideEnabled: viewModel.isQuickHideEnabled,
             isMouseHoveringMenuBar: isMouseHoveringMenuBar,
             isTriggerKeyPressed: viewModel.isQuickHideTriggerKeyPressed
@@ -271,7 +271,7 @@ struct SpacesView: View {
 }
 
 /// Constrains only displays whose native menu bar is thinner than the notched
-/// MacBook layout. The built-in display deliberately keeps AeroSpaceBar's
+/// MacBook layout. The built-in display deliberately keeps YabaiBar's
 /// original layout and vertical centering.
 private struct DisplayMenuBarLayout: ViewModifier {
     let menuBarHeight: Double

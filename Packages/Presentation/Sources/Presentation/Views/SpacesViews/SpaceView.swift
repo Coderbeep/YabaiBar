@@ -50,8 +50,7 @@ struct SpaceView: View {
     /// Callback invoked when the user wants to switch to a space.
     /// - Parameters:
     ///   - space: The space to switch to
-    ///   - needWindowFocus: Whether to focus a window after switching
-    let onSwitchToSpace: (Space, Bool) -> Void
+    let onSwitchToSpace: (Space) -> Void
 
     /// Callback invoked when the user wants to switch to a window.
     /// - Parameter window: The window to switch to
@@ -174,7 +173,7 @@ struct SpaceView: View {
             isEnabled: focusWindowOnClick,
             isHovered: $isHovered
         ) {
-            onSwitchToSpace(space, true)
+            onSwitchToSpace(space)
         }
         .tag("space-\(space.id)-view")
     }
@@ -205,7 +204,7 @@ struct SpaceView: View {
         themePresetColorProperties: .catppuccinMocha,
         themePresetGeometricProperties: ConfigurationDefaults.themePresetGeometricProperties,
         themePresetEffectProperties: ConfigurationDefaults.themePresetEffectProperties,
-        onSwitchToSpace: { _, _ in },
+        onSwitchToSpace: { _ in },
         onSwitchToWindow: { _ in }
     )
     .padding()

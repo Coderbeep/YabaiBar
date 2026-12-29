@@ -18,15 +18,7 @@ final class SystemMenuBarRepositoryTests: XCTestCase {
         let gateway = MockConfigurationGateway()
         mockConfigurationGateway = gateway
 
-        repository = SystemMenuBarRepository(
-            getShowGroupsUseCase: GetShowGroupsUseCase(configurationGateway: gateway),
-            getHasAskedForScreenCapturePermissionsUseCase: GetHasAskedForScreenCapturePermissionsUseCase(
-                configurationGateway: gateway
-            ),
-            setHasAskedForScreenCapturePermissionsUseCase: SetHasAskedForScreenCapturePermissionsUseCase(
-                configurationGateway: gateway
-            )
-        )
+        repository = SystemMenuBarRepository(configurationGateway: gateway)
     }
 
     override func tearDown() async throws {

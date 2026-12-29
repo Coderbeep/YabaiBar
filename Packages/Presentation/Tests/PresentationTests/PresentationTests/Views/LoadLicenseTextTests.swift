@@ -73,7 +73,7 @@ final class LoadLicenseTextTests: XCTestCase {
         let result = loadLicenseText(fileName: fileName)
 
         // Then - Should search multiple directories
-        // The function tries: Licenses, Resources/Licenses, AeroSpaceBar_AeroSpaceBar.resources/Licenses
+        // The function tries: Licenses, Resources/Licenses, YabaiBar_YabaiBar.resources/Licenses
         expect(result.isEmpty) == false
         // Result should either be file content or error message mentioning tried directories
         expect(!result.isEmpty) == true

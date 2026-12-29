@@ -26,7 +26,7 @@ public protocol SystemMenuBarGateway {
     /// Emits `true` when the menu bar is visible, `false` when hidden.
     var menuBarVisibilityPublisher: AnyPublisher<Bool, Never> { get }
 
-    /// Publisher that emits AeroSpaceBar visibility keyed by `CGDirectDisplayID`.
+    /// Publisher that emits YabaiBar visibility keyed by `CGDirectDisplayID`.
     /// A display is hidden while an application covers that complete display.
     var menuBarVisibilityByDisplayPublisher: AnyPublisher<[UInt32: Bool], Never> { get }
 

@@ -2,7 +2,7 @@
 
 import XCTest
 
-final class AeroSpaceBarUITestsLaunchTests: XCTestCase {
+final class YabaiBarUITestsLaunchTests: XCTestCase {
     override static var runsForEachTargetApplicationUIConfiguration: Bool {
         true
     }

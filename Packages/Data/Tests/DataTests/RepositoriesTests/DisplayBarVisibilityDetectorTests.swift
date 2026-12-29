@@ -59,14 +59,14 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
         )
     }
 
-    func testAeroSpaceBarPanelDoesNotCountAsFullscreenApplication() {
+    func testYabaiBarPanelDoesNotCountAsFullscreenApplication() {
         let primary = display(id: 1, x: 0)
         let panel = DisplayWindowSnapshot(
             frame: primary.bounds,
             title: nil,
             layer: Int(kCGNormalWindowLevel),
-            ownerName: "AeroSpaceBar",
-            ownerBundleIdentifier: "com.rdrkr.AeroSpaceBar",
+            ownerName: "YabaiBar",
+            ownerBundleIdentifier: "com.coderbeep.YabaiBar",
             ownerApplicationCategory: nil,
             accessibilitySubrole: nil,
             accessibilityFullscreen: nil,

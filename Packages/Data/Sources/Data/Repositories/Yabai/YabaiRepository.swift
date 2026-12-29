@@ -14,7 +14,7 @@ import Foundation
 @MainActor
 public final class YabaiRepository: SpacesGateway {
     private let iconCache: IconCacheProtocol
-    private let getSpacesColorPropertiesUseCase: GetSpacesColorPropertiesUseCase
+    private let configurationGateway: ConfigurationGateway
     private let commandExecutor: CommandExecutorProtocol
     private let client: YabaiCLIClient
 
@@ -35,23 +35,22 @@ public final class YabaiRepository: SpacesGateway {
         spacesWithWindowsSubject.eraseToAnyPublisher()
     }
 
-    /// Kept under the legacy protocol name while the shared domain API is generalized.
-    public var aeroSpaceRunningPublisher: AnyPublisher<Bool, Never> {
+    /// Whether the latest yabai query succeeded.
+    public var yabaiRunningPublisher: AnyPublisher<Bool, Never> {
         yabaiRunningSubject.eraseToAnyPublisher()
     }
 
     /// Creates the yabai-backed Spaces repository.
     public init(
         iconCache: IconCacheProtocol,
-        getSpacesColorPropertiesUseCase: GetSpacesColorPropertiesUseCase,
-        commandExecutor: CommandExecutorProtocol = CommandExecutor(),
-        executablePath: String = "/opt/homebrew/bin/yabai"
+        configurationGateway: ConfigurationGateway,
+        commandExecutor: CommandExecutorProtocol = CommandExecutor()
     ) {
         self.iconCache = iconCache
-        self.getSpacesColorPropertiesUseCase = getSpacesColorPropertiesUseCase
+        self.configurationGateway = configurationGateway
         self.commandExecutor = commandExecutor
-        client = YabaiCLIClient(executablePath: executablePath)
-        spacesColorProperties = getSpacesColorPropertiesUseCase.execute().blockingFirst()
+        client = YabaiCLIClient(executablePath: configurationGateway.yabaiPathPublisher.blockingFirst())
+        spacesColorProperties = configurationGateway.spacesColorPropertiesPublisher.blockingFirst()
 
         observeAppearanceConfiguration()
         configureSignalSources()
@@ -66,7 +65,8 @@ public final class YabaiRepository: SpacesGateway {
         fullSignalSource?.cancel()
     }
 
-    public func focusSpace(spaceId: String, needWindowFocus _: Bool) async throws {
+    /// Focuses a native Space by its yabai index.
+    public func focusSpace(spaceId: String) async throws {
         let client = client
         _ = try await Task.detached(priority: .userInitiated) {
             try client.execute(arguments: ["-m", "space", "--focus", spaceId])
@@ -75,6 +75,7 @@ public final class YabaiRepository: SpacesGateway {
         scheduleRefresh()
     }
 
+    /// Focuses a window by its macOS window ID.
     public func focusWindow(windowId: String) async throws {
         let client = client
         _ = try await Task.detached(priority: .userInitiated) {
@@ -85,7 +86,7 @@ public final class YabaiRepository: SpacesGateway {
     }
 
     /// Starts yabai's launchd service when it is not already available.
-    public func startAeroSpace() async throws {
+    public func startYabai() async throws {
         try await commandExecutor.run(
             executableURL: URL(fileURLWithPath: client.executablePath),
             arguments: ["--start-service"]
@@ -96,7 +97,7 @@ public final class YabaiRepository: SpacesGateway {
     }
 
     private func observeAppearanceConfiguration() {
-        getSpacesColorPropertiesUseCase.execute()
+        configurationGateway.spacesColorPropertiesPublisher
             .sink { [weak self] colorProperties in
                 guard let self else { return }
 

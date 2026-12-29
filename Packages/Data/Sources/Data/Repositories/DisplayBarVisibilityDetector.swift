@@ -22,7 +22,7 @@ internal struct DisplayWindowSnapshot: Equatable {
     internal let isOnScreen: Bool
 }
 
-/// Computes AeroSpaceBar visibility independently for each connected display.
+/// Computes YabaiBar visibility independently for each connected display.
 internal enum DisplayBarVisibilityDetector {
     /// A small tolerance for fullscreen windows whose reported bounds differ by a pixel.
     private static let fullscreenBoundsTolerance: CGFloat = 2
@@ -33,7 +33,7 @@ internal enum DisplayBarVisibilityDetector {
         "com.apple.notificationcenterui"
     ]
 
-    /// Returns whether AeroSpaceBar should be visible for every display ID.
+    /// Returns whether YabaiBar should be visible for every display ID.
     ///
     /// A display's bar is visible only when its system menu bar window exists and no
     /// application window covers the complete display. Checking the covering window
@@ -94,7 +94,7 @@ internal enum DisplayBarVisibilityDetector {
             window.ownerName != "Window Server",
             window.ownerName != "Dock",
             window.ownerName != "Control Center",
-            window.ownerName != "AeroSpaceBar",
+            window.ownerName != "YabaiBar",
             !excludedFullscreenOwnerBundleIdentifiers.contains(window.ownerBundleIdentifier ?? "")
         else {
             return false

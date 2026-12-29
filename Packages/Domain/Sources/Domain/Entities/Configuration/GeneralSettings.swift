@@ -32,12 +32,12 @@ public class GeneralSettings<Mode: OptionalTypeMapping>: OptionalType
     /// the active windows but potentially using more space.
     public let showWindowTitles: Mode.BoolType
 
-    /// The file system path to the AeroSpace executable.
+    /// The file system path to the yabai executable.
     ///
-    /// This path is used to communicate with the AeroSpace window manager
+    /// This path is used to communicate with the yabai window manager
     /// for retrieving workspace and window information. The path should
-    /// point to a valid AeroSpace binary installation.
-    public let aeroSpacePath: Mode.StringType
+    /// point to a valid yabai binary installation.
+    public let yabaiPath: Mode.StringType
 
     /// The theme mode for visual customization.
     ///
@@ -79,7 +79,7 @@ public class GeneralSettings<Mode: OptionalTypeMapping>: OptionalType
     ///
     /// - Parameters:
     ///   - showWindowTitles: Whether to display window titles in the menu bar
-    ///   - aeroSpacePath: The file system path to the AeroSpace executable
+    ///   - yabaiPath: The file system path to the yabai executable
     ///   - themeMode: The theme mode for visual customization
     ///   - themePresetColorProperties: The selected theme preset
     ///   - themePresetGeometricProperties: The geometric properties for theme preset elements
@@ -88,7 +88,7 @@ public class GeneralSettings<Mode: OptionalTypeMapping>: OptionalType
     ///   - quickHideTriggerKey: The modifier key that triggers the Quick Hide feature
     public init(
         showWindowTitles: Mode.BoolType,
-        aeroSpacePath: Mode.StringType,
+        yabaiPath: Mode.StringType,
         themeMode: Mode.ThemeModeType,
         themePresetColorProperties: Mode.ThemePresetColorPropertiesType,
         themePresetGeometricProperties: Mode.GeometricPropertiesType,
@@ -97,7 +97,7 @@ public class GeneralSettings<Mode: OptionalTypeMapping>: OptionalType
         quickHideTriggerKey: Mode.QuickHideTriggerKeyType
     ) {
         self.showWindowTitles = showWindowTitles
-        self.aeroSpacePath = aeroSpacePath
+        self.yabaiPath = yabaiPath
         self.themeMode = themeMode
         self.themePresetColorProperties = themePresetColorProperties
         self.themePresetGeometricProperties = themePresetGeometricProperties
@@ -108,7 +108,7 @@ public class GeneralSettings<Mode: OptionalTypeMapping>: OptionalType
 
     enum CodingKeys: String, CodingKey {
         case showWindowTitles = "show-window-titles"
-        case aeroSpacePath = "aerospace-path"
+        case yabaiPath = "yabai-path"
         case themeMode = "theme-mode"
         case themePresetColorProperties = "theme-preset"
         case themePresetGeometricProperties = "theme-preset-geometric"
@@ -134,7 +134,7 @@ public class GeneralSettings<Mode: OptionalTypeMapping>: OptionalType
     ) throws -> GeneralSettings<RequiredMode> {
         GeneralSettings<RequiredMode>(
             showWindowTitles: decodedValue.showWindowTitles ?? defaultValue.showWindowTitles,
-            aeroSpacePath: decodedValue.aeroSpacePath ?? defaultValue.aeroSpacePath,
+            yabaiPath: decodedValue.yabaiPath ?? defaultValue.yabaiPath,
             themeMode: decodedValue.themeMode ?? defaultValue.themeMode,
             themePresetColorProperties: decodedValue.themePresetColorProperties ?? defaultValue
                 .themePresetColorProperties,
