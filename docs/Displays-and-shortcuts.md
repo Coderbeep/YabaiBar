@@ -1,116 +1,62 @@
 # Multiple displays and Space shortcuts
 
-YabaiBar numbers Spaces from **1 on each display**. With four desktops on each of two
-monitors, both bars show **1 2 3 4**. To switch to **2** on the right, move the
-pointer to the right monitor and press **Left Option + 2** with the shortcuts below.
+[yabai](https://github.com/asmvik/yabai) switches Spaces. Clicking a number in YabaiBar
+asks yabai to focus that Space. If you already have keyboard shortcuts, keep using them.
 
-## Set up the displays
+## Multiple displays
 
-1. In **System Settings → Displays**, extend the desktop across the monitors and arrange
-   them to match your desk.
-2. In **System Settings → Desktop & Dock → Mission Control**, turn on **Displays have
-   separate Spaces** and turn off **Automatically rearrange Spaces based on most recent use**.
-   Log out and back in if prompted.
-3. Open Mission Control with **Control + ↑**. Use **+** on each display to add desktops.
-   For the example below, create four on each.
+In **System Settings → Desktop & Dock → Mission Control**, enable **Displays have separate Spaces**.
+Log out and back in if prompted. For a consistent order, turn off **Automatically rearrange
+Spaces based on most recent use**.
 
-YabaiBar picks up the layout from [yabai](https://github.com/asmvik/yabai).
-To see every desktop while setting up, set `show-empty-spaces = true` in the existing
-`[spaces]` section of `~/.config/yabaibar/yabaibar.toml`. Hiding an empty Space keeps its number reserved.
+Open Mission Control (**Control + ↑**) and use **+** to add desktops on each display.
+YabaiBar numbers them from **1** on each screen.
 
-## Switch with macOS shortcuts
+## Keyboard shortcuts
 
-For previous and next Space, open **System Settings → Keyboard → Keyboard Shortcuts →
-Mission Control**. Enable **Move left a space** and **Move right a space**.
-The default shortcuts are **Control + ←** and **Control + →**.
+Use **Control + ← / →** to switch between adjacent Spaces. You can change these shortcuts
+in **System Settings → Keyboard → Keyboard Shortcuts → Mission Control**.
 
-You can also assign **Switch to Desktop 1**, **Switch to Desktop 2**, and so on.
-Those target specific macOS desktops. To reuse the same four keys on every monitor, use the setup below.
+For numbered shortcuts, [skhd](https://github.com/asmvik/skhd) can run yabai commands directly.
+For example, add these lines to `~/.skhdrc` for **Left Option + 1** and **Left Option + 2**.
+These commands require the [yabai scripting addition](https://github.com/asmvik/yabai/wiki/Installing-yabai-%28latest-release%29).
 
-## Switch by number on the display under the pointer
+```text
+lalt - 1 : /opt/homebrew/bin/yabai -m space --focus 1
+lalt - 2 : /opt/homebrew/bin/yabai -m space --focus 2
+```
 
-| Shortcut | Action |
-| --- | --- |
-| Left Option + 1–4 | Focus the corresponding desktop on the display under the pointer |
-| Left Option + Shift + 1–4 | Move the focused window to that desktop |
+Use the path from `command -v yabai` if yours differs. Run `skhd --start-service` on first setup
+or `skhd --reload` if it’s already running.
 
-[skhd](https://github.com/asmvik/skhd) handles the keys. A small shell script asks yabai
-which Spaces belong to the display under the pointer. For example, if the right display
-has yabai indexes **5, 6, 7, 8**, pressing **Left Option + 2** selects index **6**.
+**yabai uses global indexes.** If the second display has Spaces 5–8, YabaiBar shows them
+as 1–4. Clicking **2** on that display focuses Space **6**. The shortcut above always focuses Space **2**.
 
-### Check the prerequisites
+<details>
+<summary>Use the same number keys on each display</summary>
 
-Start with yabai running. Install [skhd](https://github.com/asmvik/skhd#install) and grant it
-access under **System Settings → Privacy & Security → Accessibility**.
-Check that `command -v yabai skhd jq` prints a path for each tool.
-
-Direct Space switching with `yabai -m space --focus` requires the
-[yabai scripting addition](https://github.com/asmvik/yabai/wiki/Installing-yabai-%28latest-release%29).
-If you prefer to keep the default macOS security settings, use the macOS shortcuts above.
-
-### Create the helper
-
-Create the directory with `mkdir -p ~/.config/yabai`. Save this as
-`~/.config/yabai/display-space.sh`. If you already have a helper for these shortcuts,
-keep it and skip any bindings you already use.
+To make **Left Option + 2** select the second desktop on the display under the pointer, save this
+as `~/.config/yabai/display-space.sh`. It uses `jq` to skip full-screen apps and find the global index.
 
 ```sh
 #!/bin/sh
 set -eu
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
-
-case "${1:-}" in
-    [1-9]) slot=$1 ;;
-    *) exit 2 ;;
-esac
+case "${1:-}" in [1-9]) ;; *) exit 2 ;; esac
 
 target=$(yabai -m query --spaces --display mouse |
-    jq -er --argjson slot "$slot" '
+    jq -er --argjson n "$1" '
         map(select(."is-native-fullscreen" == false))
-        | sort_by(.index)
-        | .[$slot - 1].index // empty
+        | sort_by(.index) | .[$n - 1].index // empty
     ')
-[ -n "$target" ] || exit 1
-
-case "${2:-focus}" in
-    focus) yabai -m space --focus "$target" ;;
-    move)  yabai -m window --space "$target" ;;
-    *) exit 2 ;;
-esac
+yabai -m space --focus "$target"
 ```
 
-Run `chmod +x ~/.config/yabai/display-space.sh`. The helper skips native full-screen apps,
-just as YabaiBar does. If the requested desktop is missing, nothing moves.
-
-### Bind the keys
-
-Add these lines to your active skhd configuration, usually `~/.skhdrc` or
-`~/.config/skhd/skhdrc`. Use one file and replace any conflicting bindings.
-Omit the second group if you only want to switch Spaces.
+Replace the bindings above with these and run `skhd --reload`. Repeat for additional numbers as needed.
 
 ```text
-lalt - 1 : "$HOME/.config/yabai/display-space.sh" 1
-lalt - 2 : "$HOME/.config/yabai/display-space.sh" 2
-lalt - 3 : "$HOME/.config/yabai/display-space.sh" 3
-lalt - 4 : "$HOME/.config/yabai/display-space.sh" 4
-
-lalt + shift - 1 : "$HOME/.config/yabai/display-space.sh" 1 move
-lalt + shift - 2 : "$HOME/.config/yabai/display-space.sh" 2 move
-lalt + shift - 3 : "$HOME/.config/yabai/display-space.sh" 3 move
-lalt + shift - 4 : "$HOME/.config/yabai/display-space.sh" 4 move
+lalt - 1 : /bin/sh "$HOME/.config/yabai/display-space.sh" 1
+lalt - 2 : /bin/sh "$HOME/.config/yabai/display-space.sh" 2
 ```
 
-Run `skhd --start-service` on first setup. If skhd is already running, save the file
-and run `skhd --reload`.
-
-### Check the result
-
-Move the pointer to each display in turn and press **Left Option + 2**.
-Only the desktop on that display should change. If it doesn't, run
-`~/.config/yabai/display-space.sh 2` in Terminal with the pointer on the target display.
-
-- **The script works directly.** Check skhd’s Accessibility permission and look for duplicate bindings.
-- **The wrong desktop opens.** Check for an older binding that calls `yabai -m space --focus 2`
-  directly. That selects a global index.
-- **Nothing changes.** Check that the display has a second desktop and that the scripting
-  addition is loaded. Run `yabai -m query --spaces --display mouse` to inspect the available Spaces.
+</details>
