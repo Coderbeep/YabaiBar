@@ -1,10 +1,14 @@
 <!-- Copyright (c) 2026 AeroSpaceBar by Ronen Druker. -->
 
-<img align="right" src="Artwork/YabaiBar.png" width="72" height="72" alt="">
+<h1 align="center">
+  <img src="Artwork/YabaiBar.png" width="88" height="88" alt=""><br>
+  YabaiBar
+</h1>
 
-# YabaiBar
-
-Switch Spaces and focus windows from the macOS menu bar.
+<p align="center">
+  <strong>A menu bar app for <a href="https://github.com/asmvik/yabai">yabai</a> on macOS.</strong><br>
+  Switch Spaces and focus windows on each display.
+</p>
 
 ![YabaiBar preview with ten apps across seven Spaces. Space 2 is active with VS Code, kitty and ChatGPT.](Artwork/MenuBar.png)
 
