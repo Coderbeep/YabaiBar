@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="YabaiBar app icon">
+  <rect width="512" height="512" rx="112.64" fill="#F2F2F0"/>
+  <g fill="#211A1C">
+    <circle cx="140" cy="256" r="31"/>
+    <rect x="194" y="225" width="124" height="62" rx="31"/>
+    <circle cx="372" cy="256" r="31"/>
+  </g>
+</svg>
