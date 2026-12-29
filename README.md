@@ -42,6 +42,6 @@ quick-hide key. Changes take effect when you save.
 ## License
 
 AeroSpaceBar © 2025–2026 [Ronen Druker](https://github.com/rdrkr).<br>
-YabaiBar © 2026 [Jakub Kubiak](https://github.com/Coderbeep). Modified 29 December 2026.
+YabaiBar © 2026 [Jakub Kubiak](https://github.com/Coderbeep).
 
 [GNU AGPL v3](LICENSE) · [Third-party licenses](YabaiBar/Resources/Licenses/)
