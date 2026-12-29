@@ -9,7 +9,7 @@ Switch Spaces and focus windows from the macOS menu bar.
 YabaiBar is an independent fork of [AeroSpaceBar](https://github.com/rdrkr/AeroSpaceBar)
 adapted for [yabai](https://github.com/asmvik/yabai).
 
-![YabaiBar showing eight Spaces, with Space 2 selected and app icons in the first three Spaces](Artwork/MenuBar.png)
+![YabaiBar preview with ten apps across seven Spaces. Space 2 is active with VS Code, kitty and ChatGPT.](Artwork/MenuBar.png)
 
 Each display shows its own Spaces. Click a number to switch Spaces or an app
 icon to focus a window. Hold **Fn** over the menu bar to hide YabaiBar
