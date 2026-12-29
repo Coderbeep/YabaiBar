@@ -1,6 +1,7 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
 // Modifications Copyright (c) 2026 Jakub Kubiak.
 // Modified 2026-08-22 by Jakub Kubiak: Added fork attribution.
+// Modified 2026-12-29: Show the AGPL and bundled component notices.
 
 import SwiftUI
 
@@ -19,192 +20,168 @@ struct AboutView: View {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
     }
 
-    /// State for showing license viewer sheet
-    @State private var showingLicense: (dependency: String, fileName: String)?
+    @State private var showingLicense: LicenseItem?
 
-    /// acknowledged apps and projects
-    private let acknowledgedApss: [(name: String, license: String, fileName: String)] = [
-        ("yabai", "MIT", "Yabai-MIT")
-    ]
-
-    /// Third-party dependencies used in the project
-    private let dependencies: [(name: String, license: String, fileName: String)] = [
-        ("TOMLKit", "MIT", "TOMLKit-MIT"),
-        ("AsyncFileMonitor", "MIT", "AsyncFileMonitor-MIT"),
-        ("ModifiedCopyMacro", "MIT", "ModifiedCopyMacro-MIT")
+    private let licenses = [
+        LicenseItem(name: "yabai", license: "MIT", fileName: "Yabai-MIT"),
+        LicenseItem(name: "TOMLKit", license: "MIT", fileName: "TOMLKit-MIT"),
+        LicenseItem(name: "toml++", license: "MIT", fileName: "TomlPlusPlus-MIT"),
+        LicenseItem(name: "AsyncFileMonitor", license: "MIT", fileName: "AsyncFileMonitor-MIT"),
+        LicenseItem(
+            name: "Swift Collections",
+            license: "Apache 2.0 with Swift exception",
+            fileName: "SwiftCollections"
+        ),
+        LicenseItem(name: "ModifiedCopyMacro", license: "MIT", fileName: "ModifiedCopyMacro-MIT")
     ]
 
     var body: some View {
-        VStack(spacing: 20) {
-            // App Icon
-            Image(nsImage: NSApplication.shared.applicationIconImage)
-                .resizable()
-                .frame(width: 128, height: 128)
-                .cornerRadius(16)
-                .standardShadow()
-                .accessibleImage("App Icon")
-                .tag("about-app-icon")
-
-            // App Name
-            Text(LocalizedStringResource("YabaiBar"))
-                .font(.largeTitle)
-                .foregroundColor(.primary)
-                .tag("about-app-name")
-
-            // Version
-            HStack(spacing: 4) {
-                Text(LocalizedStringResource("Version \(appVersion) (\(appBuild))"))
-                    .font(.title3)
-                    .foregroundColor(.themeSecondary)
-                    .tag("about-version")
-
-                #if DEBUG
-                    Text(LocalizedStringResource("Debug"))
-                        .font(.headline)
-                        .foregroundColor(.themeWarning)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.themeWarning.opacity(0.1))
-                        .cornerRadius(8)
-                        .tag("about-debug-badge")
-                #endif
-            }
-
-            // Description
+        ScrollView {
             VStack(spacing: 12) {
-                Text(
-                    "A modern macOS menu bar application for viewing and navigating native Spaces " +
-                        "and windows through yabai."
-                )
-                .font(.title3)
-                .foregroundColor(.primary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .tag("about-description")
-            }
-            .padding(.horizontal, 20)
+                // App Icon
+                Image(nsImage: NSApplication.shared.applicationIconImage)
+                    .resizable()
+                    .frame(width: 72, height: 72)
+                    .cornerRadius(16)
+                    .standardShadow()
+                    .accessibleImage("App Icon")
+                    .tag("about-app-icon")
 
-            // Acknowledgements
-            VStack(spacing: 8) {
-                Text(LocalizedStringResource("Acknowledgements"))
-                    .font(.headline)
+                // App Name
+                Text(LocalizedStringResource("YabaiBar"))
+                    .font(.largeTitle)
                     .foregroundColor(.primary)
-                    .tag("about-acknowledgements-title")
+                    .tag("about-app-name")
 
-                ForEach(acknowledgedApss, id: \.name) { dependency in
-                    HStack(spacing: 6) {
-                        Text(dependency.name)
-                            .font(.subheadline)
-                            .foregroundColor(.primary)
-                            .tag("about-dependency-name-\(dependency.name)")
+                // Version
+                HStack(spacing: 4) {
+                    Text(LocalizedStringResource("Version \(appVersion) (\(appBuild))"))
+                        .font(.title3)
+                        .foregroundColor(.themeSecondary)
+                        .tag("about-version")
 
-                        Text("(\(dependency.license))")
+                    #if DEBUG
+                        Text(LocalizedStringResource("Debug"))
+                            .font(.headline)
+                            .foregroundColor(.themeWarning)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.themeWarning.opacity(0.1))
+                            .cornerRadius(8)
+                            .tag("about-debug-badge")
+                    #endif
+                }
+
+                // Original author and fork maintainer credits
+                VStack(spacing: 6) {
+                    HStack(spacing: 4) {
+                        Text(LocalizedStringResource("AeroSpaceBar © 2025–2026"))
                             .secondaryText()
-                            .tag("about-dependency-license-\(dependency.name)")
+                            .tag("about-original-author-label")
 
-                        Button(LocalizedStringResource("View License")) {
-                            showingLicense = (dependency.name, dependency.fileName)
-                        }
+                        Button(
+                            action: {
+                                if let url = URL(string: "https://github.com/rdrkr") {
+                                    NSWorkspace.shared.open(url)
+                                }
+                            },
+                            label: {
+                                Text(LocalizedStringResource("Ronen Druker"))
+                                    .font(.subheadline)
+                            }
+                        )
                         .settingsButton()
-                        .tag("about-view-license-button-\(dependency.name)")
+                        .tag("about-original-author-link")
+                    }
+
+                    HStack(spacing: 4) {
+                        Text(LocalizedStringResource("YabaiBar modifications © 2026"))
+                            .secondaryText()
+                            .tag("about-fork-maintainer-label")
+
+                        Button(
+                            action: {
+                                if let url = URL(string: "https://github.com/Coderbeep") {
+                                    NSWorkspace.shared.open(url)
+                                }
+                            },
+                            label: {
+                                Text(LocalizedStringResource("Jakub Kubiak"))
+                                    .font(.subheadline)
+                            }
+                        )
+                        .settingsButton()
+                        .tag("about-fork-maintainer-link")
                     }
                 }
 
-                Color.clear.frame(height: 1)
-
-                Text(LocalizedStringResource("This app uses the following open-source libraries:"))
+                VStack(spacing: 6) {
+                    Text(
+                        LocalizedStringResource(
+                            "You may modify and redistribute YabaiBar under the GNU AGPL v3. It comes without warranty."
+                        )
+                    )
                     .secondaryText()
-                    .tag("about-acknowledgements-subtitle")
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                ForEach(dependencies, id: \.name) { dependency in
-                    HStack(spacing: 6) {
-                        Text(dependency.name)
-                            .font(.subheadline)
-                            .foregroundColor(.primary)
-                            .tag("about-dependency-name-\(dependency.name)")
+                    Button(LocalizedStringResource("View GNU AGPL v3")) {
+                        showingLicense = LicenseItem(name: "YabaiBar", license: "AGPL v3", fileName: "YabaiBar-AGPL")
+                    }
+                    .settingsButton()
+                }
 
-                        Text("(\(dependency.license))")
-                            .secondaryText()
-                            .tag("about-dependency-license-\(dependency.name)")
+                Divider()
 
-                        Button(LocalizedStringResource("View License")) {
-                            showingLicense = (dependency.name, dependency.fileName)
+                // Acknowledgements
+                VStack(spacing: 8) {
+                    Text(LocalizedStringResource("Acknowledgements"))
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                        .tag("about-acknowledgements-title")
+
+                    ForEach(licenses) { dependency in
+                        HStack(spacing: 6) {
+                            Text(dependency.name)
+                                .font(.subheadline)
+                                .foregroundColor(.primary)
+                                .tag("about-dependency-name-\(dependency.name)")
+
+                            Text("(\(dependency.license))")
+                                .secondaryText()
+                                .tag("about-dependency-license-\(dependency.name)")
+
+                            Button(LocalizedStringResource("View License")) {
+                                showingLicense = dependency
+                            }
+                            .settingsButton()
+                            .tag("about-view-license-button-\(dependency.name)")
                         }
-                        .settingsButton()
-                        .tag("about-view-license-button-\(dependency.name)")
                     }
                 }
+
+                Color.clear.frame(height: 0)
             }
-
-            Color.clear.frame(height: 0)
-
-            // Original author and fork maintainer credits
-            VStack(spacing: 6) {
-                HStack(spacing: 4) {
-                    Text(LocalizedStringResource("Originally created by"))
-                        .secondaryText()
-                        .tag("about-original-author-label")
-
-                    Button(
-                        action: {
-                            if let url = URL(string: "https://github.com/rdrkr") {
-                                NSWorkspace.shared.open(url)
-                            }
-                        },
-                        label: {
-                            Text(LocalizedStringResource("Ronen Druker"))
-                                .font(.subheadline)
-                        }
-                    )
-                    .settingsButton()
-                    .tag("about-original-author-link")
-                }
-
-                HStack(spacing: 4) {
-                    Text(LocalizedStringResource("Fork maintained by"))
-                        .secondaryText()
-                        .tag("about-fork-maintainer-label")
-
-                    Button(
-                        action: {
-                            if let url = URL(string: "https://github.com/Coderbeep") {
-                                NSWorkspace.shared.open(url)
-                            }
-                        },
-                        label: {
-                            Text(LocalizedStringResource("Jakub Kubiak"))
-                                .font(.subheadline)
-                        }
-                    )
-                    .settingsButton()
-                    .tag("about-fork-maintainer-link")
-                }
-            }
-            .padding(.bottom, 10)
+            .padding(20)
         }
-        .padding(30)
-        .frame(width: 450)
+        .frame(width: 450, height: 450)
         .tag("about-view")
-        .sheet(item: Binding(
-            get: {
-                showingLicense.map { LicenseItem(dependency: $0.dependency, fileName: $0.fileName) }
-            },
-            set: { newValue in
-                showingLicense = newValue.map { ($0.dependency, $0.fileName) }
-            }
-        )) { item in
+        .sheet(item: $showingLicense) { item in
             LicenseViewerWindow(
-                dependencyName: item.dependency,
+                dependencyName: item.name,
                 licenseText: loadLicenseText(fileName: item.fileName)
             )
         }
     }
 }
 
-/// A helper struct to make the license tuple Identifiable for sheet presentation.
 private struct LicenseItem: Identifiable {
-    let id = UUID()
-    let dependency: String
+    var id: String {
+        fileName
+    }
+
+    let name: String
+    let license: String
     let fileName: String
 }
 

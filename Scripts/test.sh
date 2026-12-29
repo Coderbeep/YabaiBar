@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
 # Run the maintained package tests for the local YabaiBar build.
 
 set -euo pipefail

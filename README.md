@@ -1,6 +1,16 @@
+<!-- Copyright (c) 2026 AeroSpaceBar by Ronen Druker. -->
+
 # YabaiBar
 
-YabaiBar shows macOS Spaces and window icons on each display. Click a Space or window to focus it through [yabai](https://github.com/asmvik/yabai). Hold Fn to hide the bar temporarily.
+A macOS menu bar companion for [yabai](https://github.com/asmvik/yabai). See the Spaces and windows on each display, click to focus them, or hold Fn to hide the bar temporarily.
+
+> **YabaiBar is an independent fork of [AeroSpaceBar](https://github.com/rdrkr/AeroSpaceBar), originally created by [Ronen Druker](https://github.com/rdrkr).**
+>
+> [Jakub Kubiak](https://github.com/Coderbeep) adapted the app for [yabai](https://github.com/asmvik/yabai) and maintains this fork independently. YabaiBar is unaffiliated with the original project and does not imply its endorsement.
+
+## What changed
+
+The fork replaces AeroSpace workspaces with native macOS Spaces. It tracks focus and fullscreen visibility per display and keeps the original menu bar group and wallpaper styling. Configuration lives in a TOML file. The in-app settings editor, license activation and automatic updater have been removed.
 
 ## Getting started
 
@@ -28,8 +38,10 @@ Run `./Scripts/test.sh` to test the three Swift packages. Run formatting and lin
 - `Packages/Data/` handles yabai events, configuration, menu-bar capture and icon caching.
 - `Packages/Presentation/` renders the panels and views for each display.
 
-## Origins and license
+## Credits and license
 
-YabaiBar grew out of [Ronen Druker’s AeroSpaceBar](https://github.com/rdrkr/AeroSpaceBar) and [Coderbeep’s fork](https://github.com/Coderbeep/AeroSpaceBar). The last recovered AeroSpace commit is [271509f](https://github.com/Coderbeep/AeroSpaceBar/commit/271509f6c7ae2838278dfbcdd9ab4c1b4ac2d1f9). The switch to yabai happened outside Git. The tag `local-yabaibar-import` marks the first saved YabaiBar source snapshot before repository cleanup.
+AeroSpaceBar © 2025–2026 Ronen Druker. YabaiBar modifications © 2026 Jakub Kubiak. The app icon and menu bar glyphs come from AeroSpaceBar.
 
-YabaiBar retains the [AGPL-3.0 license](LICENSE).
+YabaiBar is free software. You may modify and redistribute it under the [GNU Affero General Public License, version 3](LICENSE). It comes without warranty, to the extent permitted by law.
+
+See the [dated modification history and third-party credits](NOTICES.md). You can also read the license in **About YabaiBar**.
