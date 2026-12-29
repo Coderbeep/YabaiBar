@@ -1,19 +1,21 @@
 // Copyright (c) 2026 Jakub Kubiak.
 
 @testable import Presentation
-import XCTest
+import Testing
 
-final class SpacesBarVisibilityPolicyTests: XCTestCase {
-    func testNormalSpaceShowsBarUntilTriggerIsHeldAtMenuBar() {
-        XCTAssertFalse(shouldHide(isFullscreen: false, isHovering: false, isPressed: false))
-        XCTAssertFalse(shouldHide(isFullscreen: false, isHovering: true, isPressed: false))
-        XCTAssertTrue(shouldHide(isFullscreen: false, isHovering: true, isPressed: true))
+struct SpacesBarVisibilityPolicyTests {
+    @Test
+    func `normal space shows bar until trigger is held at menu bar`() {
+        #expect(!shouldHide(isFullscreen: false, isHovering: false, isPressed: false))
+        #expect(!shouldHide(isFullscreen: false, isHovering: true, isPressed: false))
+        #expect(shouldHide(isFullscreen: false, isHovering: true, isPressed: true))
     }
 
-    func testFullscreenHidesBarUntilTriggerIsHeldAtMenuBar() {
-        XCTAssertTrue(shouldHide(isFullscreen: true, isHovering: false, isPressed: false))
-        XCTAssertTrue(shouldHide(isFullscreen: true, isHovering: true, isPressed: false))
-        XCTAssertFalse(shouldHide(isFullscreen: true, isHovering: true, isPressed: true))
+    @Test
+    func `fullscreen hides bar until trigger is held at menu bar`() {
+        #expect(shouldHide(isFullscreen: true, isHovering: false, isPressed: false))
+        #expect(shouldHide(isFullscreen: true, isHovering: true, isPressed: false))
+        #expect(!shouldHide(isFullscreen: true, isHovering: true, isPressed: true))
     }
 
     private func shouldHide(

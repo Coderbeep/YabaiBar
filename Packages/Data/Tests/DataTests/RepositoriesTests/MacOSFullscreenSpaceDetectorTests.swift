@@ -2,11 +2,12 @@
 
 @testable import Data
 import Foundation
-import XCTest
+import Testing
 
 @MainActor
-final class MacOSFullscreenSpaceDetectorTests: XCTestCase {
-    func testExtractsOnlyDisplaysShowingNativeFullscreenSpaces() {
+struct MacOSFullscreenSpaceDetectorTests {
+    @Test
+    func `extracts only displays showing native fullscreen spaces`() {
         let records: NSArray = [
             [
                 "Display Identifier": "NORMAL-DISPLAY",
@@ -20,10 +21,11 @@ final class MacOSFullscreenSpaceDetectorTests: XCTestCase {
 
         let identifiers = MacOSFullscreenSpaceDetector.fullscreenDisplayIdentifiers(from: records)
 
-        XCTAssertEqual(identifiers, ["FULLSCREEN-DISPLAY"])
+        #expect(identifiers == ["FULLSCREEN-DISPLAY"])
     }
 
-    func testIgnoresMalformedManagedSpaceRecords() {
+    @Test
+    func `ignores malformed managed space records`() {
         let records: NSArray = [
             ["Display Identifier": "MISSING-CURRENT-SPACE"],
             ["Current Space": ["type": 4]],
@@ -35,6 +37,6 @@ final class MacOSFullscreenSpaceDetectorTests: XCTestCase {
 
         let identifiers = MacOSFullscreenSpaceDetector.fullscreenDisplayIdentifiers(from: records)
 
-        XCTAssertTrue(identifiers.isEmpty)
+        #expect(identifiers.isEmpty)
     }
 }

@@ -232,10 +232,10 @@ public final class YabaiRepository: SpacesGateway {
                 let data = try client.execute(arguments: ["-m", "signal", "--list"])
                 let installedSignals = try JSONDecoder().decode([YabaiInstalledSignal].self, from: data)
 
-                for registration in registrations where !installedSignals.contains(where: {
-                    $0.label == registration.label &&
-                        $0.event == registration.event &&
-                        $0.action == registration.action(processId: processId)
+                for registration in registrations where !installedSignals.contains(where: { signal in
+                    signal.label == registration.label &&
+                        signal.event == registration.event &&
+                        signal.action == registration.action(processId: processId)
                 }) {
                     _ = try? client.execute(arguments: registration.removeArguments)
                     _ = try client.execute(arguments: registration.addArguments(processId: processId))

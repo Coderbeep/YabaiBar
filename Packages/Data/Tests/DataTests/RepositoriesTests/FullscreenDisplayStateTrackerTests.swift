@@ -1,47 +1,51 @@
 // Copyright (c) 2026 Jakub Kubiak.
 
 @testable import Data
-import XCTest
+import Testing
 
-final class FullscreenDisplayStateTrackerTests: XCTestCase {
-    func testRequiresTwoMatchingObservationsBeforeChangingStableState() {
+struct FullscreenDisplayStateTrackerTests {
+    @Test
+    func `requires two matching observations before changing stable state`() {
         var tracker = FullscreenDisplayStateTracker()
 
-        XCTAssertNil(tracker.observe([7]))
-        XCTAssertEqual(tracker.stableDisplayIDs, [])
-        XCTAssertEqual(tracker.observe([7]), [7])
-        XCTAssertEqual(tracker.stableDisplayIDs, [7])
+        #expect(tracker.observe([7]) == nil)
+        #expect(tracker.stableDisplayIDs.isEmpty)
+        #expect(tracker.observe([7]) == [7])
+        #expect(tracker.stableDisplayIDs == [7])
     }
 
-    func testFailedObservationPreservesStableStateAndResetsCandidate() {
+    @Test
+    func `failed observation preserves stable state and resets candidate`() {
         var tracker = FullscreenDisplayStateTracker(initialDisplayIDs: [7])
 
-        XCTAssertNil(tracker.observe([]))
-        XCTAssertNil(tracker.observe(nil))
-        XCTAssertEqual(tracker.stableDisplayIDs, [7])
-        XCTAssertNil(tracker.observe([]))
-        XCTAssertEqual(tracker.observe([]), [])
+        #expect(tracker.observe([]) == nil)
+        #expect(tracker.observe(nil) == nil)
+        #expect(tracker.stableDisplayIDs == [7])
+        #expect(tracker.observe([]) == nil)
+        #expect(tracker.observe([])?.isEmpty == true)
     }
 
-    func testConflictingObservationRestartsConfirmation() {
+    @Test
+    func `conflicting observation restarts confirmation`() {
         var tracker = FullscreenDisplayStateTracker()
 
-        XCTAssertNil(tracker.observe([7]))
-        XCTAssertNil(tracker.observe([8]))
-        XCTAssertEqual(tracker.observe([8]), [8])
+        #expect(tracker.observe([7]) == nil)
+        #expect(tracker.observe([8]) == nil)
+        #expect(tracker.observe([8]) == [8])
     }
 
-    func testCanConfirmRemovalImmediatelyWhileStillDebouncingAddition() {
+    @Test
+    func `can confirm removal immediately while still debouncing addition`() {
         var tracker = FullscreenDisplayStateTracker(
             initialDisplayIDs: [7, 8],
             requiredRemovalConfirmationCount: 1
         )
 
-        XCTAssertEqual(tracker.observe([8]), [8])
-        XCTAssertEqual(tracker.stableDisplayIDs, [8])
+        #expect(tracker.observe([8]) == [8])
+        #expect(tracker.stableDisplayIDs == [8])
 
-        XCTAssertNil(tracker.observe([7, 8]))
-        XCTAssertEqual(tracker.stableDisplayIDs, [8])
-        XCTAssertEqual(tracker.observe([7, 8]), [7, 8])
+        #expect(tracker.observe([7, 8]) == nil)
+        #expect(tracker.stableDisplayIDs == [8])
+        #expect(tracker.observe([7, 8]) == [7, 8])
     }
 }

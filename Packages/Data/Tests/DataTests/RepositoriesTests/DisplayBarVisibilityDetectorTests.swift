@@ -2,10 +2,11 @@
 
 import CoreGraphics
 @testable import Data
-import XCTest
+import Testing
 
-final class DisplayBarVisibilityDetectorTests: XCTestCase {
-    func testFullscreenApplicationHidesOnlyCoveredDisplay() {
+struct DisplayBarVisibilityDetectorTests {
+    @Test
+    func `fullscreen application hides only covered display`() {
         let primary = display(id: 1, x: 0)
         let secondary = display(id: 2, x: 1_440)
         let windows = [
@@ -19,17 +20,17 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
             windows: windows
         )
 
-        XCTAssertEqual(visibility, [1: true, 2: false])
-        XCTAssertEqual(
+        #expect(visibility == [1: true, 2: false])
+        #expect(
             DisplayBarVisibilityDetector.fullscreenApplicationDisplayIDs(
                 displays: [primary, secondary],
                 windows: windows
-            ),
-            [secondary.id]
+            ) == [secondary.id]
         )
     }
 
-    func testRevealedSystemMenuBarDoesNotShowBarOverFullscreenApplication() {
+    @Test
+    func `revealed system menu bar does not show bar over fullscreen application`() {
         let primary = display(id: 1, x: 0)
 
         let visibility = DisplayBarVisibilityDetector.visibilityByDisplay(
@@ -37,10 +38,11 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
             windows: [menuBar(on: primary), application(frame: primary.bounds)]
         )
 
-        XCTAssertEqual(visibility, [1: false])
+        #expect(visibility == [1: false])
     }
 
-    func testMaximizedApplicationLeavingMenuBarAreaDoesNotCountAsFullscreen() {
+    @Test
+    func `maximized application leaving menu bar area does not count as fullscreen`() {
         let primary = display(id: 1, x: 0)
         let maximizedFrame = CGRect(x: 0, y: 32, width: 1_440, height: 868)
 
@@ -49,17 +51,18 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
             windows: [menuBar(on: primary), application(frame: maximizedFrame)]
         )
 
-        XCTAssertEqual(visibility, [1: true])
-        XCTAssertEqual(
+        #expect(visibility == [1: true])
+        #expect(
             DisplayBarVisibilityDetector.fullscreenApplicationDisplayIDs(
                 displays: [primary],
                 windows: [application(frame: maximizedFrame)]
-            ),
-            []
+            )
+            .isEmpty
         )
     }
 
-    func testYabaiBarPanelDoesNotCountAsFullscreenApplication() {
+    @Test
+    func `yabai bar panel does not count as fullscreen application`() {
         let primary = display(id: 1, x: 0)
         let panel = DisplayWindowSnapshot(
             frame: primary.bounds,
@@ -73,16 +76,17 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
             isOnScreen: true
         )
 
-        XCTAssertEqual(
+        #expect(
             DisplayBarVisibilityDetector.fullscreenApplicationDisplayIDs(
                 displays: [primary],
                 windows: [panel]
-            ),
-            []
+            )
+            .isEmpty
         )
     }
 
-    func testNativeFullscreenStateHidesBarWhenWindowFrameLeavesMenuBarArea() {
+    @Test
+    func `native fullscreen state hides bar when window frame leaves menu bar area`() {
         let primary = display(id: 1, x: 0)
         let fullscreenFrameReportedAfterTransition = CGRect(x: 0, y: 32, width: 1_440, height: 868)
 
@@ -92,10 +96,11 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
             fullscreenDisplayIDs: [primary.id]
         )
 
-        XCTAssertEqual(visibility, [1: false])
+        #expect(visibility == [1: false])
     }
 
-    func testMissingSystemMenuBarHidesBar() {
+    @Test
+    func `missing system menu bar hides bar`() {
         let primary = display(id: 1, x: 0)
 
         let visibility = DisplayBarVisibilityDetector.visibilityByDisplay(
@@ -103,10 +108,11 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
             windows: []
         )
 
-        XCTAssertEqual(visibility, [1: false])
+        #expect(visibility == [1: false])
     }
 
-    func testStandardMaximizedAccessibilityWindowDoesNotCountAsFullscreen() {
+    @Test
+    func `standard maximized accessibility window does not count as fullscreen`() {
         let primary = display(id: 1, x: 0)
         let maximizedWindow = application(
             frame: primary.bounds,
@@ -114,16 +120,17 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
             accessibilityFullscreen: false
         )
 
-        XCTAssertEqual(
+        #expect(
             DisplayBarVisibilityDetector.fullscreenApplicationDisplayIDs(
                 displays: [primary],
                 windows: [maximizedWindow]
-            ),
-            []
+            )
+            .isEmpty
         )
     }
 
-    func testStandardAccessibilityFullscreenWindowCountsAsFullscreen() {
+    @Test
+    func `standard accessibility fullscreen window counts as fullscreen`() {
         let primary = display(id: 1, x: 0)
         let fullscreenWindow = application(
             frame: primary.bounds,
@@ -131,44 +138,45 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
             accessibilityFullscreen: true
         )
 
-        XCTAssertEqual(
+        #expect(
             DisplayBarVisibilityDetector.fullscreenApplicationDisplayIDs(
                 displays: [primary],
                 windows: [fullscreenWindow]
-            ),
-            [primary.id]
+            ) == [primary.id]
         )
     }
 
-    func testWindowWithoutAccessibilityStateRetainsExclusiveGameFallback() {
+    @Test
+    func `window without accessibility state retains exclusive game fallback`() {
         let primary = display(id: 1, x: 0)
 
-        XCTAssertEqual(
+        #expect(
             DisplayBarVisibilityDetector.fullscreenApplicationDisplayIDs(
                 displays: [primary],
                 windows: [application(frame: primary.bounds)]
-            ),
-            [primary.id]
+            ) == [primary.id]
         )
     }
 
-    func testCategorizedStandardApplicationDoesNotUseExclusiveGameFallback() {
+    @Test
+    func `categorized standard application does not use exclusive game fallback`() {
         let primary = display(id: 1, x: 0)
         let maximizedWindow = application(
             frame: primary.bounds,
             ownerApplicationCategory: "public.app-category.developer-tools"
         )
 
-        XCTAssertEqual(
+        #expect(
             DisplayBarVisibilityDetector.fullscreenApplicationDisplayIDs(
                 displays: [primary],
                 windows: [maximizedWindow]
-            ),
-            []
+            )
+            .isEmpty
         )
     }
 
-    func testNotificationCenterFullDisplaySupportWindowDoesNotCountAsFullscreen() {
+    @Test
+    func `notification center full display support window does not count as fullscreen`() {
         let primary = display(id: 1, x: 0)
         let notificationCenterSupportWindow = DisplayWindowSnapshot(
             frame: primary.bounds,
@@ -183,23 +191,23 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
         )
         let windows = [menuBar(on: primary), notificationCenterSupportWindow]
 
-        XCTAssertEqual(
+        #expect(
             DisplayBarVisibilityDetector.fullscreenApplicationDisplayIDs(
                 displays: [primary],
                 windows: windows
-            ),
-            []
+            )
+            .isEmpty
         )
-        XCTAssertEqual(
+        #expect(
             DisplayBarVisibilityDetector.visibilityByDisplay(
                 displays: [primary],
                 windows: windows
-            ),
-            [primary.id: true]
+            ) == [primary.id: true]
         )
     }
 
-    func testNotificationCenterSupportWindowDoesNotAffectOtherDisplays() {
+    @Test
+    func `notification center support window does not affect other displays`() {
         let primary = display(id: 1, x: 0)
         let secondary = display(id: 2, x: 1_440)
         let notificationCenterSupportWindow = DisplayWindowSnapshot(
@@ -214,12 +222,11 @@ final class DisplayBarVisibilityDetectorTests: XCTestCase {
             isOnScreen: true
         )
 
-        XCTAssertEqual(
+        #expect(
             DisplayBarVisibilityDetector.visibilityByDisplay(
                 displays: [primary, secondary],
                 windows: [menuBar(on: primary), menuBar(on: secondary), notificationCenterSupportWindow]
-            ),
-            [primary.id: true, secondary.id: true]
+            ) == [primary.id: true, secondary.id: true]
         )
     }
 

@@ -61,8 +61,8 @@ struct YabaiModelsTests {
         let registration = YabaiSignalRegistration.spaceStateEvents[0]
 
         #expect(registration.removeArguments == ["-m", "signal", "--remove", "yabaibar-space-changed"])
-        #expect(registration.action(processId: 1234) == "/bin/kill -30 1234")
-        #expect(registration.addArguments(processId: 1234) == [
+        #expect(registration.action(processId: 1_234) == "/bin/kill -30 1234")
+        #expect(registration.addArguments(processId: 1_234) == [
             "-m",
             "signal",
             "--add",

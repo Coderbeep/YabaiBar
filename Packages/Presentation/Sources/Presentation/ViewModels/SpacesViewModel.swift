@@ -288,10 +288,9 @@ public final class SpacesViewModel: ObservableObject {
         // Monitor spaces changes
         spacesGateway.spacesWithWindowsPublisher
             .sink { [weak self] allSpacesData in
-                let sortedAllSpaces = allSpacesData.sorted {
-                    (Int($0.id) ?? .max) < (Int($1.id) ?? .max)
+                self?.allSpaces = allSpacesData.sorted { left, right in
+                    (Int(left.id) ?? .max) < (Int(right.id) ?? .max)
                 }
-                self?.allSpaces = sortedAllSpaces
 
                 // Update filtered spaces based on showEmptySpaces setting
                 self?.updateFilteredSpaces()

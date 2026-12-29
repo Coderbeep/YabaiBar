@@ -34,7 +34,7 @@ struct WallpaperBackgroundView: View {
     var body: some View {
         Image(nsImage: wallpaper)
             .resizable()
-            .aspectRatio(contentMode: .fill)
+            .scaledToFill()
             .frame(width: width, height: height)
             .clipped()
             .mask {

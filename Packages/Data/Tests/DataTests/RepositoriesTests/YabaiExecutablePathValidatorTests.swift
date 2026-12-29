@@ -1,36 +1,39 @@
 // Copyright (c) 2026 Jakub Kubiak.
 
 @testable import Data
-import XCTest
+import Testing
 
-final class YabaiExecutablePathValidatorTests: XCTestCase {
-    func testTrimsAndAcceptsExecutablePath() {
+struct YabaiExecutablePathValidatorTests {
+    @Test
+    func `trims and accepts executable path`() {
         let result = YabaiExecutablePathValidator.validatedPath(
             "  /opt/homebrew/bin/yabai\n",
             fallback: { "/fallback/yabai" },
             isExecutable: { $0 == "/opt/homebrew/bin/yabai" }
         )
 
-        XCTAssertEqual(result, "/opt/homebrew/bin/yabai")
+        #expect(result == "/opt/homebrew/bin/yabai")
     }
 
-    func testRejectsInvalidPathInsteadOfUsingIt() {
+    @Test
+    func `rejects invalid path instead of using it`() {
         let result = YabaiExecutablePathValidator.validatedPath(
             "/opt/homebrew/bin/yabaiœ",
             fallback: { "/fallback/yabai" },
             isExecutable: { _ in false }
         )
 
-        XCTAssertNil(result)
+        #expect(result == nil)
     }
 
-    func testEmptyPathUsesAutoDetectedFallback() {
+    @Test
+    func `empty path uses auto detected fallback`() {
         let result = YabaiExecutablePathValidator.validatedPath(
             "",
             fallback: { "/fallback/yabai" },
             isExecutable: { $0 == "/fallback/yabai" }
         )
 
-        XCTAssertEqual(result, "/fallback/yabai")
+        #expect(result == "/fallback/yabai")
     }
 }
