@@ -17,11 +17,6 @@ struct GroupsView: View {
 
     // MARK: - Computed Properties
 
-    /// Whether the groups view should be shown.
-    private var shouldShowView: Bool {
-        viewModel.isGroupsFeatureEnabled && viewModel.showGroups && !viewModel.menuBarApps.isEmpty
-    }
-
     /// Whether the Apple Button background should be shown.
     private var shouldShowAppleButton: Bool {
         viewModel.showAppleButtonAsSpace && viewModel.appleButtonFrame != .zero
@@ -143,7 +138,7 @@ struct GroupsView: View {
             // cycles. Opacity is applied directly to hide it when disabled.
             groupsContent
                 .offset(y: !viewModel.menuBarApps.isEmpty ? 0 : -viewModel.menuBarHeight)
-                .opacity(shouldShowView ? 1.0 : 0.0)
+                .opacity(viewModel.shouldShowGroups ? 1.0 : 0.0)
 
             // Apple Button background - rendered independently of groups
             if shouldShowAppleButton {
@@ -163,8 +158,8 @@ struct GroupsView: View {
         .animation(.themeEaseInOutFast, value: viewModel.groups)
         .animation(.themeEaseInOutFast, value: viewModel.menuBarApps)
         .ignoresSafeArea()
-        .opacity(shouldShowView || shouldShowAppleButton ? 1.0 : 0.0)
-        .animation(.themeEaseInOutFast, value: shouldShowView)
+        .opacity(viewModel.shouldShowGroups || shouldShowAppleButton ? 1.0 : 0.0)
+        .animation(.themeEaseInOutFast, value: viewModel.shouldShowGroups)
         .animation(.themeEaseInOutFast, value: shouldShowAppleButton)
         .animation(.themeEaseInOutFast, value: viewModel.groupsAppearanceMode)
         .animation(.themeEaseInOutFast, value: viewModel.themeMode)

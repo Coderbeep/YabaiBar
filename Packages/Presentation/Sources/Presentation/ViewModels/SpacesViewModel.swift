@@ -146,9 +146,6 @@ public final class SpacesViewModel: ObservableObject {
     /// Display IDs whose current native macOS Space is confirmed fullscreen.
     @Published var fullscreenDisplayIDs: Set<UInt32>
 
-    /// Whether spaces functionality is enabled via feature flags.
-    @Published var isSpacesEnabled: Bool
-
     /// The current theme mode.
     @Published var themeMode: ThemeMode
 
@@ -177,7 +174,6 @@ public final class SpacesViewModel: ObservableObject {
     private let configurationGateway: ConfigurationGateway
     private let systemMenuBarGateway: SystemMenuBarGateway
     private let keyboardShortcutsGateway: KeyboardShortcutsGateway
-    private let featureFlagsGateway: FeatureFlagsGateway
 
     /// Cancellable subscriptions for Combine publishers.
     private var cancellables: Set<AnyCancellable> = []
@@ -186,14 +182,12 @@ public final class SpacesViewModel: ObservableObject {
         spacesGateway: SpacesGateway,
         configurationGateway: ConfigurationGateway,
         systemMenuBarGateway: SystemMenuBarGateway,
-        keyboardShortcutsGateway: KeyboardShortcutsGateway,
-        featureFlagsGateway: FeatureFlagsGateway
+        keyboardShortcutsGateway: KeyboardShortcutsGateway
     ) {
         self.spacesGateway = spacesGateway
         self.configurationGateway = configurationGateway
         self.systemMenuBarGateway = systemMenuBarGateway
         self.keyboardShortcutsGateway = keyboardShortcutsGateway
-        self.featureFlagsGateway = featureFlagsGateway
 
         // Load initial values from the current gateway state
         isYabaiRunning = spacesGateway.yabaiRunningPublisher.blockingFirst()
@@ -210,7 +204,6 @@ public final class SpacesViewModel: ObservableObject {
         isMenuBarVisible = systemMenuBarGateway.menuBarVisibilityPublisher.blockingFirst()
         menuBarVisibilityByDisplay = systemMenuBarGateway.menuBarVisibilityByDisplayPublisher.blockingFirst()
         fullscreenDisplayIDs = systemMenuBarGateway.fullscreenDisplayIDsPublisher.blockingFirst()
-        isSpacesEnabled = featureFlagsGateway.featureFlagsPublisher.blockingFirst().enableSpaces
         spacesAppearanceMode = configurationGateway.spacesAppearanceModePublisher.blockingFirst()
         globalSpacesColorProperties = configurationGateway.globalSpacesColorPropertiesPublisher.blockingFirst()
         globalSpacesGeometricProperties = configurationGateway.globalSpacesGeometricPropertiesPublisher.blockingFirst()
@@ -248,8 +241,6 @@ public final class SpacesViewModel: ObservableObject {
 
     /// Focuses a native Space by its yabai index.
     func switchToSpace(_ space: Space) {
-        guard isSpacesEnabled else { return }
-
         Task {
             do {
                 try await spacesGateway.focusSpace(spaceId: space.id)
@@ -261,8 +252,6 @@ public final class SpacesViewModel: ObservableObject {
 
     /// Focuses the selected window through yabai.
     func switchToWindow(_ window: Domain.Window) {
-        guard isSpacesEnabled else { return }
-
         Task {
             do {
                 try await spacesGateway.focusWindow(windowId: String(window.id))
@@ -330,15 +319,6 @@ public final class SpacesViewModel: ObservableObject {
 
         systemMenuBarGateway.fullscreenDisplayIDsPublisher
             .assign(to: &$fullscreenDisplayIDs)
-
-        // Subscribe to feature flags changes
-        featureFlagsGateway.featureFlagsPublisher
-            .sink { [weak self] featureFlags in
-                if self?.isSpacesEnabled != featureFlags.enableSpaces {
-                    self?.isSpacesEnabled = featureFlags.enableSpaces
-                }
-            }
-            .store(in: &cancellables)
 
         configurationGateway.spacesAppearanceModePublisher
             .assign(to: &$spacesAppearanceMode)

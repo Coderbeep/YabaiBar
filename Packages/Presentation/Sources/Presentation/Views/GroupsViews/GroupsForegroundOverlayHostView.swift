@@ -7,7 +7,7 @@ import SwiftUI
 ///
 /// This view reads the required properties from the groups ViewModel and renders
 /// foreground overlay rectangles for both regular groups and the Apple Button.
-/// It controls visibility based on the groups feature state and only renders
+/// It renders
 /// overlays when groups are visible and the foreground color differs from the system default.
 struct GroupsForegroundOverlayHostView: View {
     /// The groups ViewModel for accessing group configuration and menu bar app data.
@@ -17,9 +17,7 @@ struct GroupsForegroundOverlayHostView: View {
     private var shouldShowGroupsOverlay: Bool {
         viewModel.showForegroundOverlay
             && viewModel.themeMode != .glass
-            && viewModel.isGroupsFeatureEnabled
-            && viewModel.showGroups
-            && !viewModel.menuBarApps.isEmpty
+            && viewModel.shouldShowGroups
     }
 
     /// Whether the Apple Button foreground overlay should be shown.

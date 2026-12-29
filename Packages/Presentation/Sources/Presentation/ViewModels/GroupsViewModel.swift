@@ -34,8 +34,10 @@ public final class GroupsViewModel: ObservableObject {
     /// The current list of menu bar applications.
     @Published var menuBarApps: [MenuBarApp]
 
-    /// Whether groups functionality is enabled via feature flags.
-    @Published var isGroupsFeatureEnabled: Bool
+    /// Shared visibility rule for group backgrounds and their foreground overlays.
+    var shouldShowGroups: Bool {
+        showGroups && !menuBarApps.isEmpty
+    }
 
     /// The current groups appearance mode.
     @Published var groupsAppearanceMode: GroupsAppearanceMode {
@@ -130,7 +132,6 @@ public final class GroupsViewModel: ObservableObject {
 
     private let configurationGateway: ConfigurationGateway
     private let systemMenuBarGateway: SystemMenuBarGateway
-    private let featureFlagsGateway: FeatureFlagsGateway
 
     /// Cancellable subscriptions for Combine publishers.
     private var cancellables: Set<AnyCancellable> = []
@@ -145,18 +146,15 @@ public final class GroupsViewModel: ObservableObject {
 
     init(
         configurationGateway: ConfigurationGateway,
-        systemMenuBarGateway: SystemMenuBarGateway,
-        featureFlagsGateway: FeatureFlagsGateway
+        systemMenuBarGateway: SystemMenuBarGateway
     ) {
         self.configurationGateway = configurationGateway
         self.systemMenuBarGateway = systemMenuBarGateway
-        self.featureFlagsGateway = featureFlagsGateway
 
         // Initialize with current values
         showGroups = configurationGateway.showGroupsPublisher.blockingFirst()
         groups = configurationGateway.groupsPublisher.blockingFirst()
         menuBarApps = systemMenuBarGateway.menuBarAppsPublisher.blockingFirst()
-        isGroupsFeatureEnabled = featureFlagsGateway.featureFlagsPublisher.blockingFirst().enableGroups
         spacesAppearanceMode = configurationGateway.spacesAppearanceModePublisher.blockingFirst()
         groupsAppearanceMode = configurationGateway.groupsAppearanceModePublisher.blockingFirst()
         globalGroupsColorProperties = configurationGateway.globalGroupsColorPropertiesPublisher.blockingFirst()
@@ -242,15 +240,6 @@ public final class GroupsViewModel: ObservableObject {
         // Subscribe to menu bar apps changes
         systemMenuBarGateway.menuBarAppsPublisher
             .assign(to: &$menuBarApps)
-
-        // Subscribe to feature flags changes
-        featureFlagsGateway.featureFlagsPublisher
-            .sink { [weak self] featureFlags in
-                if self?.isGroupsFeatureEnabled != featureFlags.enableGroups {
-                    self?.isGroupsFeatureEnabled = featureFlags.enableGroups
-                }
-            }
-            .store(in: &cancellables)
     }
 
     /// Setup subscriptions for groups global appearance configuration changes

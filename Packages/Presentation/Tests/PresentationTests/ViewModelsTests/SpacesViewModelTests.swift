@@ -54,8 +54,7 @@ final class SpacesViewModelTests: XCTestCase {
             spacesGateway: mockSpacesGateway,
             configurationGateway: mockConfigurationGateway,
             systemMenuBarGateway: mockSystemMenuBarGateway,
-            keyboardShortcutsGateway: mockKeyboardShortcutsGateway,
-            featureFlagsGateway: MockFeatureFlagsGateway(flags: .defaultFlags())
+            keyboardShortcutsGateway: mockKeyboardShortcutsGateway
         )
     }
 

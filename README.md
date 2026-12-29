@@ -31,7 +31,7 @@ YabaiBar listens to labeled yabai signals and checks the current state every ten
 
 ## Development
 
-Run `./Scripts/test.sh` to test the three Swift packages. Run formatting and lint checks separately from builds. The app, Spaces and groups view models share repositories through the gateway protocols in Domain.
+Run `./Scripts/test.sh` to test the three Swift packages. Run formatting and lint checks separately from builds. The view models use gateway protocols defined in Domain. For example, clicking a Space calls `SpacesGateway.focusSpace`. The app supplies `YabaiRepository`, which sends the command to yabai and publishes refreshed Space and window data. Tests supply a mock gateway so they can check focus requests without switching your desktop.
 
 - `YabaiBar/` contains the app entry point, bundle metadata and artwork.
 - `Packages/Domain/` defines Spaces, windows, groups and appearance.

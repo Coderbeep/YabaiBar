@@ -21,7 +21,6 @@ public final class DependencyContainer {
     )
     private lazy var systemMenuBarGateway = SystemMenuBarRepository(configurationGateway: configurationGateway)
     private lazy var keyboardShortcutsGateway = KeyboardShortcutsRepository(configurationGateway: configurationGateway)
-    private lazy var featureFlagsGateway = LocalFeatureFlagsRepository()
 
     private lazy var appViewModel = AppViewModel(
         configurationGateway: configurationGateway,
@@ -30,16 +29,14 @@ public final class DependencyContainer {
 
     private lazy var groupsViewModel = GroupsViewModel(
         configurationGateway: configurationGateway,
-        systemMenuBarGateway: systemMenuBarGateway,
-        featureFlagsGateway: featureFlagsGateway
+        systemMenuBarGateway: systemMenuBarGateway
     )
 
     private lazy var spacesViewModel = SpacesViewModel(
         spacesGateway: spacesGateway,
         configurationGateway: configurationGateway,
         systemMenuBarGateway: systemMenuBarGateway,
-        keyboardShortcutsGateway: keyboardShortcutsGateway,
-        featureFlagsGateway: featureFlagsGateway
+        keyboardShortcutsGateway: keyboardShortcutsGateway
     )
 
     // MARK: - Public Access

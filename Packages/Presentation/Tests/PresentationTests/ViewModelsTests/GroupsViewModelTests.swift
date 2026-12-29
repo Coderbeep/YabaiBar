@@ -22,7 +22,6 @@ final class GroupsViewModelTests: XCTestCase {
     // Mock gateways
     private var mockConfigurationGateway: MockConfigurationGateway?
     private var mockSystemMenuBarGateway: MockSystemMenuBarGateway?
-    private var mockFeatureFlagsGateway: MockFeatureFlagsGateway?
 
     override func setUp() async throws {
         try await super.setUp()
@@ -31,12 +30,10 @@ final class GroupsViewModelTests: XCTestCase {
         // Initialize mock gateways
         mockConfigurationGateway = MockConfigurationGateway()
         mockSystemMenuBarGateway = MockSystemMenuBarGateway()
-        mockFeatureFlagsGateway = MockFeatureFlagsGateway(flags: FeatureFlags.defaultFlags())
 
         guard
             let mockConfigurationGateway,
-            let mockSystemMenuBarGateway,
-            let mockFeatureFlagsGateway
+            let mockSystemMenuBarGateway
         else {
             XCTFail("Mock gateways should be initialized")
             return
@@ -44,8 +41,7 @@ final class GroupsViewModelTests: XCTestCase {
 
         viewModel = GroupsViewModel(
             configurationGateway: mockConfigurationGateway,
-            systemMenuBarGateway: mockSystemMenuBarGateway,
-            featureFlagsGateway: mockFeatureFlagsGateway
+            systemMenuBarGateway: mockSystemMenuBarGateway
         )
     }
 
@@ -59,7 +55,6 @@ final class GroupsViewModelTests: XCTestCase {
 
         expect(viewModel.showGroups) == true
         expect(viewModel.groups) == Group.singleGroup
-        expect(viewModel.isGroupsFeatureEnabled) == true
     }
 
     // MARK: - Show Groups Tests

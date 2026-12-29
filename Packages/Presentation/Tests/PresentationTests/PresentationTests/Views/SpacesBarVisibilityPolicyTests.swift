@@ -18,6 +18,17 @@ struct SpacesBarVisibilityPolicyTests {
         #expect(!shouldHide(isFullscreen: true, isHovering: true, isPressed: true))
     }
 
+    @Test
+    func `missing yabai hides the bar even when the fullscreen trigger is held`() {
+        #expect(SpacesBarVisibilityPolicy.shouldHide(
+            isFullscreen: true,
+            isYabaiRunning: false,
+            isQuickHideEnabled: true,
+            isMouseHoveringMenuBar: true,
+            isTriggerKeyPressed: true
+        ))
+    }
+
     private func shouldHide(
         isFullscreen: Bool,
         isHovering: Bool,
@@ -25,7 +36,6 @@ struct SpacesBarVisibilityPolicyTests {
     ) -> Bool {
         SpacesBarVisibilityPolicy.shouldHide(
             isFullscreen: isFullscreen,
-            isSpacesEnabled: true,
             isYabaiRunning: true,
             isQuickHideEnabled: true,
             isMouseHoveringMenuBar: isHovering,

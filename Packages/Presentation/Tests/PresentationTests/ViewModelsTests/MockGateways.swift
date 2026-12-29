@@ -6,32 +6,6 @@ import Combine
 import Foundation
 @testable import Presentation
 
-// MARK: - Mock Gateways
-
-final class MockFeatureFlagsGateway: FeatureFlagsGateway {
-    private let subject: CurrentValueSubject<FeatureFlags, Never>
-
-    var lastFlags: FeatureFlags?
-    var resetCalled = false
-
-    init(flags: FeatureFlags) {
-        subject = CurrentValueSubject(flags)
-    }
-
-    var featureFlagsPublisher: AnyPublisher<FeatureFlags, Never> {
-        subject.eraseToAnyPublisher()
-    }
-
-    func setFeatureFlags(_ flags: FeatureFlags) {
-        lastFlags = flags
-        subject.send(flags)
-    }
-
-    func resetToDefaults() {
-        resetCalled = true
-    }
-}
-
 // MARK: - System menu bar
 
 final class MockSystemMenuBarGateway: SystemMenuBarGateway {

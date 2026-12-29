@@ -96,7 +96,6 @@ struct SpacesView: View {
     private var shouldHideView: Bool {
         SpacesBarVisibilityPolicy.shouldHide(
             isFullscreen: isFullscreenOnDisplay,
-            isSpacesEnabled: viewModel.isSpacesEnabled,
             isYabaiRunning: viewModel.isYabaiRunning,
             isQuickHideEnabled: viewModel.isQuickHideEnabled,
             isMouseHoveringMenuBar: isMouseHoveringMenuBar,
