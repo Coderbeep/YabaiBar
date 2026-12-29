@@ -412,64 +412,6 @@ final class GroupTests: XCTestCase {
         expect(set.count) == 1
     }
 
-    // MARK: - VisualContainer Tests
-
-    func testConformsToVisualContainer() {
-        // Given group
-        let group = Group.defaultInstance
-
-        // Then should conform to VisualContainer
-        expect(group as any VisualContainer).toNot(beNil())
-    }
-
-    func testVisualContainerMetadata() {
-        // When accessing metadata
-        let metadata = Group.metadata
-
-        // Then should have correct configuration
-        expect(metadata.tagPrefix) == "groups"
-        expect(metadata.canAddEntities) == true
-        expect(metadata.canDeleteEntities) == true
-        expect(metadata.showForegroundSection) == false
-    }
-
-    func testMetadataCanDeleteEntity() {
-        // Given groups with different ids
-        let deletableGroup = Group(
-            id: 1,
-            startIndex: 1,
-            endIndex: 5,
-            colorProperties: ColorProperties(
-                backgroundTintColor: .clear,
-                borderTintColor: .clear,
-                foregroundColor: .clear
-            ),
-            geometricProperties: GeometricProperties(cornerRadius: 0, borderWidth: 0),
-            effectProperties: EffectProperties(backgroundOpacity: 1, backgroundBlurRadius: 0, borderOpacity: 1)
-        )
-
-        let nonDeletableGroup = Group(
-            id: 0,
-            startIndex: 1,
-            endIndex: 5,
-            colorProperties: ColorProperties(
-                backgroundTintColor: .clear,
-                borderTintColor: .clear,
-                foregroundColor: .clear
-            ),
-            geometricProperties: GeometricProperties(cornerRadius: 0, borderWidth: 0),
-            effectProperties: EffectProperties(backgroundOpacity: 1, backgroundBlurRadius: 0, borderOpacity: 1)
-        )
-
-        // When checking if can delete
-        let canDeleteId1 = Group.metadata.canDeleteEntity(deletableGroup)
-        let canDeleteId0 = Group.metadata.canDeleteEntity(nonDeletableGroup)
-
-        // Then only groups with id > 0 can be deleted
-        expect(canDeleteId1) == true
-        expect(canDeleteId0) == false
-    }
-
     // MARK: - Edge Cases
 
     func testGroupWithZeroId() {

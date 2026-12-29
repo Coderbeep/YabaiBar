@@ -5,7 +5,6 @@ import Combine
 @testable import Domain
 import Foundation
 @testable import Presentation
-import WebKit
 
 // MARK: - Mock Gateways
 
@@ -33,214 +32,39 @@ final class MockFeatureFlagsGateway: FeatureFlagsGateway {
     }
 }
 
-// MARK: - MockSoftwareUpdateGateway
-
-final class MockSoftwareUpdateGateway: SoftwareUpdateGateway {
-    // MARK: - Subjects
-
-    private let automaticCheckForUpdatesEnabledSubject = CurrentValueSubject<Bool, Never>(true)
-    private let automaticDownloadUpdatesEnabledSubject = CurrentValueSubject<Bool, Never>(false)
-    private let lastUpdateCheckDateSubject = CurrentValueSubject<Date?, Never>(nil)
-
-    // MARK: - Publishers
-
-    var automaticCheckForUpdatesEnabledPublisher: AnyPublisher<Bool, Never> {
-        automaticCheckForUpdatesEnabledSubject.eraseToAnyPublisher()
-    }
-
-    var automaticDownloadUpdatesEnabledPublisher: AnyPublisher<Bool, Never> {
-        automaticDownloadUpdatesEnabledSubject.eraseToAnyPublisher()
-    }
-
-    var lastUpdateCheckDatePublisher: AnyPublisher<Date?, Never> {
-        lastUpdateCheckDateSubject.eraseToAnyPublisher()
-    }
-
-    // MARK: - Methods
-
-    func setAutomaticCheckForUpdatesEnabled(_ enabled: Bool) {
-        automaticCheckForUpdatesEnabledSubject.send(enabled)
-    }
-
-    func setAutomaticDownloadUpdatesEnabled(_ enabled: Bool) {
-        automaticDownloadUpdatesEnabledSubject.send(enabled)
-    }
-
-    func checkForUpdates() {
-        lastUpdateCheckDateSubject.send(Date())
-    }
-}
-
-final class MockLicenseGateway: LicenseGateway {
-    private let licenseInfoSubject: CurrentValueSubject<LicenseInfo, Never>
-    private let enableLicensingSubject: CurrentValueSubject<Bool, Never>
-    private let enableTrialRequestSubject: CurrentValueSubject<Bool, Never>
-
-    #if DEBUG
-        private let mockActiveLicenseSubject: CurrentValueSubject<Bool, Never>
-        private let checkoutEnvironmentSubject: CurrentValueSubject<CheckoutEnvironment, Never>
-    #endif
-
-    var lastUserName: String?
-    var lastProfileImageData: Data?
-    var activationResult: LicenseInfo?
-    var activationError: Error?
-    var trialHasBeenUsed = false
-
-    init(
-        licenseInfo: LicenseInfo = LicenseInfo(
-            licenseKey: "",
-            licenseStatus: .unknown,
-            userName: "",
-            email: ""
-        ),
-        enableLicensing: Bool = false,
-        enableTrialRequest: Bool = false,
-        mockActiveLicense: Bool = false,
-        checkoutEnvironment: CheckoutEnvironment = .production
-    ) {
-        licenseInfoSubject = CurrentValueSubject(licenseInfo)
-        enableLicensingSubject = CurrentValueSubject(enableLicensing)
-        enableTrialRequestSubject = CurrentValueSubject(enableTrialRequest)
-        #if DEBUG
-            mockActiveLicenseSubject = CurrentValueSubject(mockActiveLicense)
-            checkoutEnvironmentSubject = CurrentValueSubject(checkoutEnvironment)
-        #endif
-    }
-
-    var licenseInfoPublisher: AnyPublisher<LicenseInfo, Never> {
-        licenseInfoSubject.eraseToAnyPublisher()
-    }
-
-    var enableLicensingPublisher: AnyPublisher<Bool, Never> {
-        enableLicensingSubject.eraseToAnyPublisher()
-    }
-
-    var enableTrialRequestPublisher: AnyPublisher<Bool, Never> {
-        enableTrialRequestSubject.eraseToAnyPublisher()
-    }
-
-    #if DEBUG
-        var mockActiveLicensePublisher: AnyPublisher<Bool, Never> {
-            mockActiveLicenseSubject.eraseToAnyPublisher()
-        }
-
-        var checkoutEnvironmentPublisher: AnyPublisher<CheckoutEnvironment, Never> {
-            checkoutEnvironmentSubject.eraseToAnyPublisher()
-        }
-    #endif
-
-    func activateLicense(_ licenseKey: String) throws -> LicenseInfo {
-        if let error = activationError {
-            throw error
-        }
-        let result = activationResult ?? LicenseInfo(
-            licenseKey: licenseKey,
-            licenseStatus: .licensed,
-            userName: "Test User",
-            email: "test@example.com"
-        )
-        licenseInfoSubject.send(result)
-        return result
-    }
-
-    func deactivateLicense() throws {
-        let info = LicenseInfo(
-            licenseKey: "",
-            licenseStatus: .unknown,
-            userName: "",
-            email: ""
-        )
-        licenseInfoSubject.send(info)
-    }
-
-    func requestTrial() throws {
-        if trialHasBeenUsed {
-            throw LicenseError.trialAlreadyUsed
-        }
-    }
-
-    func getCheckoutURL() -> URL {
-        guard let url = URL(string: "https://example.com/checkout") else {
-            fatalError("Invalid checkout URL")
-        }
-
-        return url
-    }
-
-    func getTrialCheckoutURL() -> URL {
-        guard let url = URL(string: "https://example.com/trial-checkout") else {
-            fatalError("Invalid trial checkout URL")
-        }
-
-        return url
-    }
-
-    func setEnableLicensing(_ enabled: Bool) {
-        enableLicensingSubject.send(enabled)
-    }
-
-    func setEnableTrialRequest(_ enabled: Bool) {
-        enableTrialRequestSubject.send(enabled)
-    }
-
-    #if DEBUG
-        func setMockActiveLicense(_ active: Bool) {
-            mockActiveLicenseSubject.send(active)
-        }
-
-        func setCheckoutEnvironment(_ environment: CheckoutEnvironment) {
-            checkoutEnvironmentSubject.send(environment)
-        }
-    #endif
-
-    func updateLicenseInfo(_ info: LicenseInfo) {
-        licenseInfoSubject.send(info)
-    }
-
-    func resetLicenseFeatureFlags() {
-        // Mock implementation
-    }
-
-    func setUserName(_ userName: String) {
-        lastUserName = userName
-    }
-
-    func setProfileImageData(_ profileImageData: Data?) {
-        lastProfileImageData = profileImageData
-    }
-
-    func hasTrialBeenUsed() -> Bool {
-        trialHasBeenUsed
-    }
-
-    func handleCheckoutSuccess(licenseKey _: String) {
-        // Mock implementation
-    }
-}
+// MARK: - System menu bar
 
 final class MockSystemMenuBarGateway: SystemMenuBarGateway {
     private let menuBarHeightSubject: CurrentValueSubject<Double, Never>
     private let menuBarAppsSubject: CurrentValueSubject<[MenuBarApp], Never>
     private let menuBarVisibilitySubject: CurrentValueSubject<Bool, Never>
+    private let menuBarVisibilityByDisplaySubject: CurrentValueSubject<[UInt32: Bool], Never>
+    private let fullscreenDisplayIDsSubject: CurrentValueSubject<Set<UInt32>, Never>
     private let screenCapturePermissionGrantedSubject: CurrentValueSubject<Bool, Never>
-    private let wallpaperSubject: CurrentValueSubject<NSImage?, Never>
+    private let wallpaperSubject: CurrentValueSubject<[UInt32: NSImage], Never>
+    private let appleButtonFrameSubject: CurrentValueSubject<CGRect, Never>
 
     init(
         menuBarHeight: Double = 39.0,
         menuBarApps: [MenuBarApp] = [],
         menuBarVisibility: Bool = true,
+        menuBarVisibilityByDisplay: [UInt32: Bool] = [:],
+        fullscreenDisplayIDs: Set<UInt32> = [],
         screenCapturePermissionGranted: Bool = false,
-        wallpaper: NSImage? = nil
+        wallpaper: NSImage? = nil,
+        appleButtonFrame: CGRect = .zero
     ) {
         menuBarHeightSubject = CurrentValueSubject(menuBarHeight)
         menuBarAppsSubject = CurrentValueSubject(menuBarApps)
         menuBarVisibilitySubject = CurrentValueSubject(menuBarVisibility)
+        menuBarVisibilityByDisplaySubject = CurrentValueSubject(menuBarVisibilityByDisplay)
+        fullscreenDisplayIDsSubject = CurrentValueSubject(fullscreenDisplayIDs)
         screenCapturePermissionGrantedSubject = CurrentValueSubject(screenCapturePermissionGranted)
-        wallpaperSubject = CurrentValueSubject(wallpaper)
+        wallpaperSubject = CurrentValueSubject(wallpaper.map { [CGMainDisplayID(): $0] } ?? [:])
+        appleButtonFrameSubject = CurrentValueSubject(appleButtonFrame)
     }
 
-    var wallpaperPublisher: AnyPublisher<NSImage?, Never> {
+    var wallpaperPublisher: AnyPublisher<[UInt32: NSImage], Never> {
         wallpaperSubject.eraseToAnyPublisher()
     }
 
@@ -252,6 +76,14 @@ final class MockSystemMenuBarGateway: SystemMenuBarGateway {
         menuBarVisibilitySubject.eraseToAnyPublisher()
     }
 
+    var menuBarVisibilityByDisplayPublisher: AnyPublisher<[UInt32: Bool], Never> {
+        menuBarVisibilityByDisplaySubject.eraseToAnyPublisher()
+    }
+
+    var fullscreenDisplayIDsPublisher: AnyPublisher<Set<UInt32>, Never> {
+        fullscreenDisplayIDsSubject.eraseToAnyPublisher()
+    }
+
     var menuBarAppsPublisher: AnyPublisher<[MenuBarApp], Never> {
         menuBarAppsSubject.eraseToAnyPublisher()
     }
@@ -260,16 +92,28 @@ final class MockSystemMenuBarGateway: SystemMenuBarGateway {
         screenCapturePermissionGrantedSubject.eraseToAnyPublisher()
     }
 
+    var appleButtonFramePublisher: AnyPublisher<CGRect, Never> {
+        appleButtonFrameSubject.eraseToAnyPublisher()
+    }
+
     func requestScreenCapturePermissions() {
         // Mock implementation
     }
 
     func setWallpaper(_ wallpaper: NSImage?) {
-        wallpaperSubject.send(wallpaper)
+        wallpaperSubject.send(wallpaper.map { [CGMainDisplayID(): $0] } ?? [:])
     }
 
     func setMenuBarVisibility(_ visible: Bool) {
         menuBarVisibilitySubject.send(visible)
+    }
+
+    func setMenuBarVisibilityByDisplay(_ visibility: [UInt32: Bool]) {
+        menuBarVisibilityByDisplaySubject.send(visibility)
+    }
+
+    func setFullscreenDisplayIDs(_ displayIDs: Set<UInt32>) {
+        fullscreenDisplayIDsSubject.send(displayIDs)
     }
 
     func setMenuBarHeight(_ height: Double) {
@@ -293,6 +137,7 @@ final class MockConfigurationGateway: ConfigurationGateway {
     private let showEmptySpacesSubject = CurrentValueSubject<Bool, Never>(true)
     private let hiddenSpacesSubject = CurrentValueSubject<[String], Never>([])
     private let showGroupsSubject = CurrentValueSubject<Bool, Never>(true)
+    private let showForegroundOverlaySubject = CurrentValueSubject<Bool, Never>(true)
     private let enablePerformanceMetricsSubject = CurrentValueSubject<Bool, Never>(false)
     private let isOptimizedPerformanceEnabledSubject = CurrentValueSubject<Bool, Never>(true)
     private let logLevelSubject = CurrentValueSubject<Logger.Level, Never>(.info)
@@ -309,6 +154,12 @@ final class MockConfigurationGateway: ConfigurationGateway {
         Never
     >(GeometricProperties())
     private let globalSpacesEffectPropertiesSubject = CurrentValueSubject<EffectProperties, Never>(EffectProperties())
+    private let showAppleButtonAsSpaceSubject = CurrentValueSubject<Bool, Never>(true)
+    private let appleButtonColorPropertiesSubject = CurrentValueSubject<ColorProperties, Never>(ColorProperties())
+    private let appleButtonGeometricPropertiesSubject = CurrentValueSubject<GeometricProperties, Never>(
+        GeometricProperties()
+    )
+    private let appleButtonEffectPropertiesSubject = CurrentValueSubject<EffectProperties, Never>(EffectProperties())
     private let groupsSubject = CurrentValueSubject<[Domain.Group], Never>(Domain.Group.singleGroup)
     private let groupsAppearanceModeSubject = CurrentValueSubject<GroupsAppearanceMode, Never>(.matchSpaces)
     private let globalGroupsColorPropertiesSubject = CurrentValueSubject<ColorProperties, Never>(ConfigurationDefaults
@@ -372,6 +223,10 @@ final class MockConfigurationGateway: ConfigurationGateway {
         showGroupsSubject.eraseToAnyPublisher()
     }
 
+    var showForegroundOverlayPublisher: AnyPublisher<Bool, Never> {
+        showForegroundOverlaySubject.eraseToAnyPublisher()
+    }
+
     var enablePerformanceMetricsPublisher: AnyPublisher<Bool, Never> {
         enablePerformanceMetricsSubject.eraseToAnyPublisher()
     }
@@ -422,6 +277,22 @@ final class MockConfigurationGateway: ConfigurationGateway {
 
     var globalSpacesEffectPropertiesPublisher: AnyPublisher<EffectProperties, Never> {
         globalSpacesEffectPropertiesSubject.eraseToAnyPublisher()
+    }
+
+    var showAppleButtonAsSpacePublisher: AnyPublisher<Bool, Never> {
+        showAppleButtonAsSpaceSubject.eraseToAnyPublisher()
+    }
+
+    var appleButtonColorPropertiesPublisher: AnyPublisher<ColorProperties, Never> {
+        appleButtonColorPropertiesSubject.eraseToAnyPublisher()
+    }
+
+    var appleButtonGeometricPropertiesPublisher: AnyPublisher<GeometricProperties, Never> {
+        appleButtonGeometricPropertiesSubject.eraseToAnyPublisher()
+    }
+
+    var appleButtonEffectPropertiesPublisher: AnyPublisher<EffectProperties, Never> {
+        appleButtonEffectPropertiesSubject.eraseToAnyPublisher()
     }
 
     var groupsPublisher: AnyPublisher<[Domain.Group], Never> {
@@ -505,6 +376,10 @@ final class MockConfigurationGateway: ConfigurationGateway {
         showGroupsSubject.send(value)
     }
 
+    func setShowForegroundOverlay(_ value: Bool) {
+        showForegroundOverlaySubject.send(value)
+    }
+
     func setEnablePerformanceMetrics(_ value: Bool) {
         enablePerformanceMetricsSubject.send(value)
     }
@@ -555,6 +430,22 @@ final class MockConfigurationGateway: ConfigurationGateway {
 
     func setGlobalSpacesEffectProperties(_ value: EffectProperties) {
         globalSpacesEffectPropertiesSubject.send(value)
+    }
+
+    func setShowAppleButtonAsSpace(_ value: Bool) {
+        showAppleButtonAsSpaceSubject.send(value)
+    }
+
+    func setAppleButtonColorProperties(_ value: ColorProperties) {
+        appleButtonColorPropertiesSubject.send(value)
+    }
+
+    func setAppleButtonGeometricProperties(_ value: GeometricProperties) {
+        appleButtonGeometricPropertiesSubject.send(value)
+    }
+
+    func setAppleButtonEffectProperties(_ value: EffectProperties) {
+        appleButtonEffectPropertiesSubject.send(value)
     }
 
     func setGroups(_ value: [Domain.Group]) {
@@ -638,6 +529,8 @@ final class MockKeyboardShortcutsGateway: KeyboardShortcutsGateway {
     var quickHideTriggerKeyPressStatePublisher: AnyPublisher<Bool, Never> {
         quickHideTriggerKeyPressStateSubject.eraseToAnyPublisher()
     }
+
+    func refreshQuickHideTriggerKeyPressState() { }
 
     func emitQuickHideTriggerKeyPressState(_ pressed: Bool) {
         quickHideTriggerKeyPressStateSubject.send(pressed)

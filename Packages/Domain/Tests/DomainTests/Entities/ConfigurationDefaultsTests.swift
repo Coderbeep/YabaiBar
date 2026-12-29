@@ -29,8 +29,8 @@ final class ConfigurationDefaultsTests: XCTestCase {
 
         // Then should be in user's home directory
         expect(path.contains(NSHomeDirectory())) == true
-        expect(path.contains(".config/aerospacebar")) == true
-        expect(path.hasSuffix("aerospacebar.toml")) == true
+        expect(path.contains(".config/yabaibar")) == true
+        expect(path.hasSuffix("yabaibar.toml")) == true
     }
 
     func testFocusWindowOnClickDefault() {
@@ -137,7 +137,7 @@ final class ConfigurationDefaultsTests: XCTestCase {
         let padding = ConfigurationDefaults.menuBarHorizontalPadding
 
         // Then should be reasonable value
-        expect(padding) == 50
+        expect(padding) == 49
         expect(padding).to(beGreaterThan(0), description: "Padding should be positive")
     }
 

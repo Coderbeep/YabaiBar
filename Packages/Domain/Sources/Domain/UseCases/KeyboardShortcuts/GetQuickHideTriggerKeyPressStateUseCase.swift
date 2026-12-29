@@ -27,4 +27,9 @@ public final class GetQuickHideTriggerKeyPressStateUseCase {
     public func execute() -> AnyPublisher<Bool, Never> {
         keyboardShortcutsGateway.quickHideTriggerKeyPressStatePublisher
     }
+
+    /// Reconciles event-driven state in case a modifier event was lost during a Space transition.
+    public func refresh() {
+        keyboardShortcutsGateway.refreshQuickHideTriggerKeyPressState()
+    }
 }

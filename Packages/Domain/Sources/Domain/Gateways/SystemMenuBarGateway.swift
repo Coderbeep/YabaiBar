@@ -1,4 +1,6 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
+// Modifications Copyright (c) 2026 Jakub Kubiak.
+// Modified 2026-08-22 by Jakub Kubiak: Added per-display bar visibility state.
 
 import AppKit
 import Combine
@@ -14,8 +16,8 @@ import Foundation
 public protocol SystemMenuBarGateway {
     // MARK: - Publishers for Reactive Data Flow
 
-    /// Publisher that emits wallpaper image updates.
-    var wallpaperPublisher: AnyPublisher<NSImage?, Never> { get }
+    /// Publisher that emits wallpaper image updates keyed by `CGDirectDisplayID`.
+    var wallpaperPublisher: AnyPublisher<[UInt32: NSImage], Never> { get }
 
     /// Publisher that emits menu bar height updates.
     var menuBarHeightPublisher: AnyPublisher<Double, Never> { get }
@@ -23,6 +25,14 @@ public protocol SystemMenuBarGateway {
     /// Publisher that emits system menu bar visibility changes.
     /// Emits `true` when the menu bar is visible, `false` when hidden.
     var menuBarVisibilityPublisher: AnyPublisher<Bool, Never> { get }
+
+    /// Publisher that emits AeroSpaceBar visibility keyed by `CGDirectDisplayID`.
+    /// A display is hidden while an application covers that complete display.
+    var menuBarVisibilityByDisplayPublisher: AnyPublisher<[UInt32: Bool], Never> { get }
+
+    /// Publisher containing display IDs whose current native macOS Space is fullscreen.
+    /// This state is independent from whether the system menu bar is temporarily visible.
+    var fullscreenDisplayIDsPublisher: AnyPublisher<Set<UInt32>, Never> { get }
 
     /// Publisher that emits menu bar applications updates.
     /// Emits an array of MenuBarApp instances representing applications with menu bar icons.

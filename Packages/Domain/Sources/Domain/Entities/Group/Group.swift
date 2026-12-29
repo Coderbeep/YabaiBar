@@ -1,47 +1,11 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
 
-import SwiftUI
+import Foundation
 
 /// Note: Hashable conformance is possible because ColorProperties now provides a custom Hashable implementation based
 /// on color hex strings.
 /// Configuration for a group of menu bar applications.
-public struct Group: VisualContainer {
-    public typealias AppearanceMode = GroupsAppearanceMode
-    /// The metadata configuration for Group entities.
-    public static let metadata = VisualContainerMetadata(
-        entityName: String(localized: LocalizedStringResource("Group")),
-        entityNamePlural: String(localized: LocalizedStringResource("Groups")),
-        tagPrefix: "groups",
-        canAddEntities: true,
-        canDeleteEntities: true,
-        showForegroundSection: true,
-        defaultGlobalColorProperties: ConfigurationDefaults.groupsGlobalColorProperties,
-        defaultGlobalEffectProperties: ConfigurationDefaults.groupsGlobalEffectProperties,
-        defaultGlobalGeometricProperties: ConfigurationDefaults.groupsGlobalGeometricProperties,
-        canDeleteEntity: { entity in
-            guard let group = entity as? Self else { return false }
-
-            return group.id > 0 // Groups with id > 0 can be deleted
-        },
-        footerText: String(localized: LocalizedStringResource(
-            """
-            Delete a group and its configuration by swipe, or by clicking the
-            group's delete button available in its configuration.
-            """
-        )),
-        resetAlertTitle: String(localized: LocalizedStringResource("Reset Groups")),
-        resetAlertMessage: String(localized: LocalizedStringResource(
-            """
-            Are you sure you want to reset all groups to their default configuration? \
-            This action cannot be undone.
-            """
-        )),
-        resetButtonTitle: String(localized: LocalizedStringResource("Reset Groups")),
-        resetButtonDescription: String(localized: LocalizedStringResource(
-            "Reset all groups to their default configuration."
-        ))
-    )
-
+public struct Group: Identifiable, Codable, Equatable, Hashable, Sendable {
     /// The unique identifier for the group.
     public var id: Int
 

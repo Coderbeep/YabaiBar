@@ -126,7 +126,7 @@ final class AppErrorTests: XCTestCase {
         let error = AppError.aeroSpaceNotRunning
 
         // Then should have correct description
-        expect(error.errorDescription) == "AeroSpace is not running"
+        expect(error.errorDescription) == "yabai is not running"
     }
 
     func testCommandExecutionErrorDescription() {

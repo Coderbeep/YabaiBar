@@ -1,4 +1,6 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
+// Modifications Copyright (c) 2026 Jakub Kubiak.
+// Modified 2026-08-22 by Jakub Kubiak: Exposed per-display fullscreen visibility.
 
 import AppKit
 import Combine
@@ -15,8 +17,8 @@ public final class SpacesViewModel: ObservableObject {
     /// Whether AeroSpace is currently running on the system.
     @Published var isAeroSpaceRunning: Bool
 
-    /// The current desktop wallpaper image.
-    @Published var wallpaper: NSImage?
+    /// Current desktop wallpaper strips keyed by `CGDirectDisplayID`.
+    @Published var wallpapersByDisplay: [UInt32: NSImage]
 
     /// The list of all available spaces with their associated windows (including empty spaces).
     @Published var allSpaces: [Space]
@@ -138,6 +140,12 @@ public final class SpacesViewModel: ObservableObject {
     /// Whether the system menu bar is currently visible.
     @Published var isMenuBarVisible: Bool
 
+    /// AeroSpaceBar visibility keyed by `CGDirectDisplayID`.
+    @Published var menuBarVisibilityByDisplay: [UInt32: Bool]
+
+    /// Display IDs whose current native macOS Space is confirmed fullscreen.
+    @Published var fullscreenDisplayIDs: Set<UInt32>
+
     /// Whether spaces functionality is enabled via feature flags.
     @Published var isSpacesEnabled: Bool
 
@@ -179,6 +187,8 @@ public final class SpacesViewModel: ObservableObject {
 
     /// Use case for getting menu bar visibility status.
     private let getMenuBarVisibilityUseCase: GetMenuBarVisibilityUseCase
+    private let getMenuBarVisibilityByDisplayUseCase: GetMenuBarVisibilityByDisplayUseCase
+    private let getFullscreenDisplayIDsUseCase: GetFullscreenDisplayIDsUseCase
 
     /// Use cases for UI configuration properties.
     private let getMenuBarHeightUseCase: GetMenuBarHeightUseCase
@@ -287,6 +297,8 @@ public final class SpacesViewModel: ObservableObject {
         setHiddenSpacesUseCase: SetHiddenSpacesUseCase,
         getWallpaperUseCase: GetWallpaperUseCase,
         getMenuBarVisibilityUseCase: GetMenuBarVisibilityUseCase,
+        getMenuBarVisibilityByDisplayUseCase: GetMenuBarVisibilityByDisplayUseCase,
+        getFullscreenDisplayIDsUseCase: GetFullscreenDisplayIDsUseCase,
         getMenuBarHeightUseCase: GetMenuBarHeightUseCase,
         getFeatureFlagsUseCase: GetFeatureFlagsUseCase,
         getSpacesAppearanceModeUseCase: GetSpacesAppearanceModeUseCase,
@@ -330,6 +342,8 @@ public final class SpacesViewModel: ObservableObject {
         // Initialize wallpaper use case
         self.getWallpaperUseCase = getWallpaperUseCase
         self.getMenuBarVisibilityUseCase = getMenuBarVisibilityUseCase
+        self.getMenuBarVisibilityByDisplayUseCase = getMenuBarVisibilityByDisplayUseCase
+        self.getFullscreenDisplayIDsUseCase = getFullscreenDisplayIDsUseCase
         self.getShowWindowTitlesUseCase = getShowWindowTitlesUseCase
         self.setShowWindowTitlesUseCase = setShowWindowTitlesUseCase
         self.getFocusWindowOnClickUseCase = getFocusWindowOnClickUseCase
@@ -375,7 +389,7 @@ public final class SpacesViewModel: ObservableObject {
 
         // Load initial values from use cases
         isAeroSpaceRunning = getAeroSpaceStatusUseCase.execute().blockingFirst()
-        wallpaper = getWallpaperUseCase.execute().blockingFirst()
+        wallpapersByDisplay = getWallpaperUseCase.execute().blockingFirst()
 
         let initialSpaces = getSpacesUseCase.execute().blockingFirst()
         allSpaces = initialSpaces
@@ -393,6 +407,8 @@ public final class SpacesViewModel: ObservableObject {
         showEmptySpaces = getShowEmptySpacesUseCase.execute().blockingFirst()
         hiddenSpaces = Set(getHiddenSpacesUseCase.execute().blockingFirst())
         isMenuBarVisible = getMenuBarVisibilityUseCase.execute().blockingFirst()
+        menuBarVisibilityByDisplay = getMenuBarVisibilityByDisplayUseCase.execute().blockingFirst()
+        fullscreenDisplayIDs = getFullscreenDisplayIDsUseCase.execute().blockingFirst()
         isSpacesEnabled = getFeatureFlagsUseCase.execute().blockingFirst().enableSpaces
         spacesAppearanceMode = getSpacesAppearanceModeUseCase.execute().blockingFirst()
         globalSpacesColorProperties = getGlobalSpacesColorPropertiesUseCase.execute().blockingFirst()
@@ -417,6 +433,11 @@ public final class SpacesViewModel: ObservableObject {
     }
 
     // MARK: - Public Methods
+
+    /// Reconciles modifier state in case macOS dropped an event during a Space transition.
+    func refreshQuickHideTriggerKeyPressState() {
+        getQuickHideTriggerKeyPressStateUseCase.refresh()
+    }
 
     /// Switches to a specific space.
     ///
@@ -481,13 +502,15 @@ public final class SpacesViewModel: ObservableObject {
 
         // Monitor wallpaper changes
         getWallpaperUseCase.execute()
-            .assign(to: \.wallpaper, on: self)
+            .assign(to: \.wallpapersByDisplay, on: self)
             .store(in: &cancellables)
 
         // Monitor spaces changes
         getSpacesUseCase.execute()
             .sink { [weak self] allSpacesData in
-                let sortedAllSpaces = allSpacesData.sorted { $0.id < $1.id }
+                let sortedAllSpaces = allSpacesData.sorted {
+                    (Int($0.id) ?? .max) < (Int($1.id) ?? .max)
+                }
                 self?.allSpaces = sortedAllSpaces
 
                 // Update filtered spaces based on showEmptySpaces setting
@@ -525,6 +548,14 @@ public final class SpacesViewModel: ObservableObject {
         // Monitor system menu bar visibility changes
         getMenuBarVisibilityUseCase.execute()
             .assign(to: \.isMenuBarVisible, on: self)
+            .store(in: &cancellables)
+
+        getMenuBarVisibilityByDisplayUseCase.execute()
+            .assign(to: \.menuBarVisibilityByDisplay, on: self)
+            .store(in: &cancellables)
+
+        getFullscreenDisplayIDsUseCase.execute()
+            .assign(to: \.fullscreenDisplayIDs, on: self)
             .store(in: &cancellables)
 
         // Subscribe to feature flags changes
@@ -621,137 +652,6 @@ public final class SpacesViewModel: ObservableObject {
         }
     }
 
-    /// Updates a specific space's color properties.
-    ///
-    /// This method updates the color properties for a space at the specified ID.
-    /// It modifies the local spaces array and persists the changes via the configuration use case.
-    /// - Parameters:
-    ///   - spaceId: The ID of the space to update
-    ///   - colorProperties: The new color properties for the space
-    func updateSpaceColorProperties(spaceId: String, colorProperties: ColorProperties) {
-        // Update the local spaces array
-        if let index = allSpaces.firstIndex(where: { $0.id == spaceId }) {
-            allSpaces[index].colorProperties = colorProperties
-
-            // Persist the changes using the use case
-            Task { @MainActor in
-                let allSpaceColorProperties = allSpaces.map(\.colorProperties)
-                await setSpacesColorPropertiesUseCase.execute(value: allSpaceColorProperties)
-            }
-
-            updateFilteredSpaces()
-        }
-    }
-
-    /// Updates a specific space's effect properties.
-    ///
-    /// This method updates the effect properties for a space at the specified ID.
-    /// It modifies the local spaces array and persists the changes via the configuration use case.
-    /// - Parameters:
-    ///   - spaceId: The ID of the space to update
-    ///   - effectProperties: The new effect properties for the space
-    func updateSpaceEffectProperties(spaceId: String, effectProperties: EffectProperties) {
-        // Update the local spaces array
-        if let index = allSpaces.firstIndex(where: { $0.id == spaceId }) {
-            allSpaces[index].effectProperties = effectProperties
-
-            // Persist the changes using the use case
-            Task { @MainActor in
-                let allSpaceEffectProperties = allSpaces.map(\.effectProperties)
-                await setSpacesEffectPropertiesUseCase.execute(value: allSpaceEffectProperties)
-            }
-
-            updateFilteredSpaces()
-        }
-    }
-
-    /// Updates the geometric properties for a specific space.
-    ///
-    /// - Parameters:
-    ///   - spaceId: The identifier of the space to update
-    ///   - geometricProperties: The new geometric properties to apply
-    func updateSpaceGeometricProperties(spaceId: String, geometricProperties: GeometricProperties) {
-        // Update the local spaces array
-        if let index = allSpaces.firstIndex(where: { $0.id == spaceId }) {
-            allSpaces[index].geometricProperties = geometricProperties
-
-            // Persist the changes using the use case
-            Task { @MainActor in
-                let allSpaceGeometricProperties = allSpaces.map(\.geometricProperties)
-                await setSpacesGeometricPropertiesUseCase.execute(value: allSpaceGeometricProperties)
-            }
-
-            updateFilteredSpaces()
-        }
-    }
-
-    /// The list of all spaces with the Apple Button prepended when enabled in per-space mode.
-    ///
-    /// Used by SpacesSettingsView for the entities list in per-space mode.
-    var spacesWithAppleButton: [Space] {
-        guard showAppleButtonAsSpace else { return allSpaces }
-
-        let appleButtonSpace = Space(
-            id: Space.appleButtonId,
-            isFocused: false,
-            windows: [],
-            colorProperties: appleButtonColorProperties,
-            geometricProperties: appleButtonGeometricProperties,
-            effectProperties: appleButtonEffectProperties
-        )
-        return [appleButtonSpace] + allSpaces
-    }
-
-    /// Updates the Apple Button color properties.
-    /// - Parameter colorProperties: The new color properties for the Apple Button
-    func updateAppleButtonColorProperties(_ colorProperties: ColorProperties) {
-        appleButtonColorProperties = colorProperties
-    }
-
-    /// Updates the Apple Button geometric properties.
-    /// - Parameter geometricProperties: The new geometric properties for the Apple Button
-    func updateAppleButtonGeometricProperties(_ geometricProperties: GeometricProperties) {
-        appleButtonGeometricProperties = geometricProperties
-    }
-
-    /// Updates the Apple Button effect properties.
-    /// - Parameter effectProperties: The new effect properties for the Apple Button
-    func updateAppleButtonEffectProperties(_ effectProperties: EffectProperties) {
-        appleButtonEffectProperties = effectProperties
-    }
-
-    /// Resets all spaces-related settings to their default values.
-    ///
-    /// This method resets spaces color properties, appearance mode, and related UI settings
-    /// to their default values as defined in ConfigurationDefaults.
-    func resetSpacesToDefaults() async {
-        await setSpacesColorPropertiesUseCase.execute(value: ConfigurationDefaults.spacesColorProperties)
-        await setSpacesEffectPropertiesUseCase.execute(value: ConfigurationDefaults.spacesEffectProperties)
-        await setSpacesGeometricPropertiesUseCase.execute(value: ConfigurationDefaults.spacesGeometricProperties)
-        await setGlobalSpacesColorPropertiesUseCase.execute(value: ConfigurationDefaults.spaceColorProperties)
-        await setGlobalSpacesEffectPropertiesUseCase.execute(value: ConfigurationDefaults.spaceEffectProperties)
-        await setGlobalSpacesGeometricPropertiesUseCase.execute(
-            value: ConfigurationDefaults.spaceGeometricProperties
-        )
-
-        await setThemePresetEffectPropertiesUseCase.execute(value: ConfigurationDefaults.themePresetEffectProperties)
-        await setThemePresetGeometricPropertiesUseCase
-            .execute(value: ConfigurationDefaults.themePresetGeometricProperties)
-
-        await setSpacesAppearanceModeUseCase.execute(value: ConfigurationDefaults.spacesAppearanceMode)
-        await setShowWindowTitlesUseCase.execute(value: ConfigurationDefaults.showWindowTitles)
-        await setShowEmptySpacesUseCase.execute(value: ConfigurationDefaults.showEmptySpaces)
-        await setHiddenSpacesUseCase.execute(value: ConfigurationDefaults.hiddenSpaces)
-        await setFocusWindowOnClickUseCase.execute(enabled: ConfigurationDefaults.focusWindowOnClick)
-
-        await setShowAppleButtonAsSpaceUseCase.execute(value: ConfigurationDefaults.showAppleButtonAsSpace)
-        await setAppleButtonColorPropertiesUseCase.execute(value: ConfigurationDefaults.appleButtonColorProperties)
-        await setAppleButtonGeometricPropertiesUseCase.execute(
-            value: ConfigurationDefaults.appleButtonGeometricProperties
-        )
-        await setAppleButtonEffectPropertiesUseCase.execute(value: ConfigurationDefaults.appleButtonEffectProperties)
-    }
-
     /// Updates the filtered spaces list based on the showEmptySpaces setting.
     ///
     /// This method filters the allSpaces array based on the showEmptySpaces setting
@@ -764,7 +664,7 @@ public final class SpacesViewModel: ObservableObject {
             guard !hiddenSpaces.contains(space.id) else { return false }
 
             // Apply showEmptySpaces filter
-            return showEmptySpaces || !space.windows.isEmpty || space.isFocused
+            return showEmptySpaces || !space.windows.isEmpty || space.isFocused || space.isVisible
         }
     }
 }

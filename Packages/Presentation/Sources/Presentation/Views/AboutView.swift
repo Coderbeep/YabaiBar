@@ -4,7 +4,7 @@
 
 import SwiftUI
 
-/// A view that displays information about the AeroSpaceBar application.
+/// A view that displays information about the YabaiBar application.
 ///
 /// This view presents an About window similar to macOS's "About this Mac",
 /// showing the app icon, version information, and comprehensive details about the app.
@@ -24,15 +24,13 @@ struct AboutView: View {
 
     /// acknowledged apps and projects
     private let acknowledgedApss: [(name: String, license: String, fileName: String)] = [
-        ("AeroSpace", "MIT", "AeroSpace-MIT"),
-        ("VibeMeter (Scripts)", "MIT", "VibeMeter-MIT")
+        ("yabai", "MIT", "Yabai-MIT")
     ]
 
     /// Third-party dependencies used in the project
     private let dependencies: [(name: String, license: String, fileName: String)] = [
         ("TOMLKit", "MIT", "TOMLKit-MIT"),
         ("AsyncFileMonitor", "MIT", "AsyncFileMonitor-MIT"),
-        ("Sparkle", "MIT", "Sparkle-MIT"),
         ("ModifiedCopyMacro", "MIT", "ModifiedCopyMacro-MIT")
     ]
 
@@ -48,7 +46,7 @@ struct AboutView: View {
                 .tag("about-app-icon")
 
             // App Name
-            Text(LocalizedStringResource("AeroSpaceBar"))
+            Text(LocalizedStringResource("YabaiBar"))
                 .font(.largeTitle)
                 .foregroundColor(.primary)
                 .tag("about-app-name")
@@ -75,8 +73,8 @@ struct AboutView: View {
             // Description
             VStack(spacing: 12) {
                 Text(
-                    "A modern macOS menu bar application for managing AeroSpace window manager " +
-                        "spaces and windows with a beautiful interface."
+                    "A modern macOS menu bar application for viewing and navigating native Spaces " +
+                        "and windows through yabai."
                 )
                 .font(.title3)
                 .foregroundColor(.primary)

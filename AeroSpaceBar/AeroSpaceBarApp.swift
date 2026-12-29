@@ -3,12 +3,12 @@
 import Presentation
 import SwiftUI
 
-/// The main application entry point for AeroSpaceBar.
+/// The main application entry point for YabaiBar.
 ///
-/// This app provides a menu bar interface for managing AeroSpace workspaces and windows.
+/// This app provides a menu bar interface for managing yabai Spaces and windows.
 /// It displays a visual representation of spaces and their associated windows in the menu bar area.
 @main
-private struct AeroSpaceBarApp: App {
+private struct YabaiBarApp: App {
     /// The application delegate that manages the menu bar panel and app lifecycle.
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
@@ -22,19 +22,9 @@ private struct AeroSpaceBarApp: App {
     var body: some Scene {
         MenuBarExtra {
             AppMenuView()
-                .environmentObject(DependencyContainer.shared.getLicenseViewModel())
-                .environmentObject(DependencyContainer.shared.getSettingsViewModel())
         } label: {
             Image(appViewModel.activeMenuBarGlyphSymbolName)
         }
         .menuBarExtraStyle(.window)
-
-        Settings {
-            SettingsView()
-                .environmentObject(DependencyContainer.shared.getSettingsViewModel())
-                .environmentObject(DependencyContainer.shared.getSpacesViewModel())
-                .environmentObject(DependencyContainer.shared.getGroupsViewModel())
-                .environmentObject(DependencyContainer.shared.getLicenseViewModel())
-        }
     }
 }

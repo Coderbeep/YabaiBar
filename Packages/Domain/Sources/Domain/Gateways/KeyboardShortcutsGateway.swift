@@ -15,4 +15,7 @@ public protocol KeyboardShortcutsGateway {
     /// Publisher that emits Quick Hide trigger key press state updates.
     /// Emits true when the configured trigger key is pressed, false when released.
     var quickHideTriggerKeyPressStatePublisher: AnyPublisher<Bool, Never> { get }
+
+    /// Reconciles the published value with the modifier flags currently held by the user.
+    func refreshQuickHideTriggerKeyPressState()
 }

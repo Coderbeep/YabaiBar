@@ -8,6 +8,20 @@ import Foundation
 import SwiftUI
 internal import TOMLKit
 
+/// Normalizes and validates user-provided AeroSpace executable paths before they
+/// can replace the last known-good path used by the live event and CLI clients.
+internal enum AeroSpaceExecutablePathValidator {
+    internal static func validatedPath(
+        _ path: String,
+        fallback: () -> String,
+        isExecutable: (String) -> Bool
+    ) -> String? {
+        let trimmedPath = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        let candidate = trimmedPath.isEmpty ? fallback() : trimmedPath
+        return isExecutable(candidate) ? candidate : nil
+    }
+}
+
 /// Repository for managing application configuration and settings.
 ///
 /// This gateway provides centralized access to application configuration,
@@ -17,9 +31,6 @@ internal import TOMLKit
 /// This is the data layer implementation of the ConfigurationGateway.
 @MainActor
 public final class ConfigurationRepository: ConfigurationGateway {
-    /// Cancellables for publisher subscriptions.
-    private var cancellables = Set<AnyCancellable>()
-
     /// File monitor for watching configuration file changes.
     private var fileMonitor: Task<Void, Never>?
 
@@ -50,11 +61,6 @@ public final class ConfigurationRepository: ConfigurationGateway {
     /// Subject for tracking whether user has been asked for screen capture permissions.
     private let hasAskedForScreenCapturePermissionsSubject = CurrentValueSubject<Bool, Never>(
         UserDefaults.standard.bool(forKey: UserDefaultsKeys.hasAskedForScreenCapturePermissions.rawValue)
-    )
-
-    /// Subject for current AeroSpace version.
-    private let currentAeroSpaceVersionSubject = CurrentValueSubject<String?, Never>(
-        nil
     )
 
     /// Subject for focus window on click.
@@ -201,10 +207,6 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     public var aeroSpacePathPublisher: AnyPublisher<String, Never> {
         aeroSpacePathSubject.eraseToAnyPublisher()
-    }
-
-    public var currentAeroSpaceVersionPublisher: AnyPublisher<String?, Never> {
-        currentAeroSpaceVersionSubject.eraseToAnyPublisher()
     }
 
     public var focusWindowOnClickPublisher: AnyPublisher<Bool, Never> {
@@ -375,7 +377,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
         set {
             showWindowTitlesSubject.send(newValue.showWindowTitles)
-            aeroSpacePathSubject.send(newValue.aeroSpacePath)
+            updateAeroSpacePathIfValid(newValue.aeroSpacePath)
             themeModeSubject.send(newValue.themeMode)
             themePresetColorPropertiesSubject.send(newValue.themePresetColorProperties)
             themePresetGeometricPropertiesSubject.send(newValue.themePresetGeometricProperties)
@@ -473,8 +475,6 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Initializer for the configuration gateway.
     public init() {
-        setupObservers()
-
         loadInitialAeroSpaceConfiguration()
         loadApplicationSettings()
 
@@ -538,27 +538,29 @@ public final class ConfigurationRepository: ConfigurationGateway {
         themePresetEffectPropertiesSubject.send(ConfigurationDefaults.themePresetEffectProperties)
     }
 
-    /// Resolves the AeroSpace path following the expected initialization logic.
-    /// - Returns: A valid AeroSpace path or empty string if not found
+    /// Resolves the yabai path following the expected initialization logic.
+    /// - Returns: A valid yabai path or the Homebrew default if not found.
     private func resolveAeroSpacePath() -> String {
-        let defaultPath = "/opt/homebrew/bin/aerospace"
+        let defaultPath = "/opt/homebrew/bin/yabai"
         let candidates = [
             defaultPath,
-            "/usr/local/bin/aerospace"
+            "/usr/local/bin/yabai"
         ]
 
         for candidate in candidates where FileManager.default.isExecutableFile(atPath: candidate) {
-            Logger.info("Auto-detected AeroSpace at: \(candidate)", category: Logger.config)
+            Logger.info("Auto-detected yabai at: \(candidate)", category: Logger.config)
             return candidate
         }
 
-        Logger.info("No AeroSpace executable found, using default path", category: Logger.config)
+        Logger.info("No yabai executable found, using default path", category: Logger.config)
         return defaultPath
     }
 
     /// Sets whether to show window titles and emits update.
     public func setShowWindowTitles(_ value: Bool) {
-        if value == showWindowTitlesSubject.value { return }
+        if value == showWindowTitlesSubject.value {
+            return
+        }
 
         Logger.debug(
             "setShowWindowTitles(\(value)) called, isUpdatingFromFile: \(isUpdatingFromFile)",
@@ -575,9 +577,17 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the AeroSpace path and emits update.
     public func setAeroSpacePath(_ path: String) {
-        if path == aeroSpacePathSubject.value { return }
+        guard let resolvedPath = validatedAeroSpacePath(path) else {
+            Logger.warning(
+                "Ignoring invalid AeroSpace executable path",
+                category: Logger.config,
+                metadata: ["path": path]
+            )
+            return
+        }
 
-        let resolvedPath = path.isEmpty ? resolveAeroSpacePath() : path
+        guard resolvedPath != aeroSpacePathSubject.value else { return }
+
         aeroSpacePathSubject.send(resolvedPath)
         Task {
             if !isUpdatingFromFile {
@@ -586,9 +596,36 @@ public final class ConfigurationRepository: ConfigurationGateway {
         }
     }
 
+    /// Returns a normalized executable path or `nil` without replacing the
+    /// repository's last known-good value.
+    private func validatedAeroSpacePath(_ path: String) -> String? {
+        AeroSpaceExecutablePathValidator.validatedPath(
+            path,
+            fallback: resolveAeroSpacePath,
+            isExecutable: FileManager.default.isExecutableFile(atPath:)
+        )
+    }
+
+    /// Applies a configuration-file path only when it points to an executable.
+    /// Invalid persisted values are ignored so startup can keep the auto-detected path.
+    private func updateAeroSpacePathIfValid(_ path: String) {
+        guard let resolvedPath = validatedAeroSpacePath(path) else {
+            Logger.warning(
+                "Ignoring invalid AeroSpace executable path from configuration",
+                category: Logger.config,
+                metadata: ["path": path]
+            )
+            return
+        }
+
+        aeroSpacePathSubject.send(resolvedPath)
+    }
+
     /// Sets whether to focus window on click and emits update.
     public func setFocusWindowOnClick(_ value: Bool) {
-        if value == focusWindowOnClickSubject.value { return }
+        if value == focusWindowOnClickSubject.value {
+            return
+        }
 
         focusWindowOnClickSubject.send(value)
         Task {
@@ -600,7 +637,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets whether to show empty spaces and emits update.
     public func setShowEmptySpaces(_ value: Bool) {
-        if value == showEmptySpacesSubject.value { return }
+        if value == showEmptySpacesSubject.value {
+            return
+        }
 
         showEmptySpacesSubject.send(value)
         Task {
@@ -612,7 +651,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the list of hidden space IDs and emits update.
     public func setHiddenSpaces(_ value: [String]) {
-        if value == hiddenSpacesSubject.value { return }
+        if value == hiddenSpacesSubject.value {
+            return
+        }
 
         hiddenSpacesSubject.send(value)
         Task {
@@ -624,7 +665,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets whether to show the Apple Button as a space and emits update.
     public func setShowAppleButtonAsSpace(_ value: Bool) {
-        if value == showAppleButtonAsSpaceSubject.value { return }
+        if value == showAppleButtonAsSpaceSubject.value {
+            return
+        }
 
         showAppleButtonAsSpaceSubject.send(value)
         Task {
@@ -636,7 +679,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the Apple Button color properties and emits update.
     public func setAppleButtonColorProperties(_ value: ColorProperties) {
-        if value == appleButtonColorPropertiesSubject.value { return }
+        if value == appleButtonColorPropertiesSubject.value {
+            return
+        }
 
         appleButtonColorPropertiesSubject.send(value)
         Task {
@@ -648,7 +693,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the Apple Button geometric properties and emits update.
     public func setAppleButtonGeometricProperties(_ value: GeometricProperties) {
-        if value == appleButtonGeometricPropertiesSubject.value { return }
+        if value == appleButtonGeometricPropertiesSubject.value {
+            return
+        }
 
         appleButtonGeometricPropertiesSubject.send(value)
         Task {
@@ -660,7 +707,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the Apple Button effect properties and emits update.
     public func setAppleButtonEffectProperties(_ value: EffectProperties) {
-        if value == appleButtonEffectPropertiesSubject.value { return }
+        if value == appleButtonEffectPropertiesSubject.value {
+            return
+        }
 
         appleButtonEffectPropertiesSubject.send(value)
         Task {
@@ -672,7 +721,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets whether to show groups and emits update.
     public func setShowGroups(_ value: Bool) {
-        if value == showGroupsSubject.value { return }
+        if value == showGroupsSubject.value {
+            return
+        }
 
         showGroupsSubject.send(value)
         Task {
@@ -684,7 +735,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets whether to show the foreground color overlay and emits update.
     public func setShowForegroundOverlay(_ value: Bool) {
-        if value == showForegroundOverlaySubject.value { return }
+        if value == showForegroundOverlaySubject.value {
+            return
+        }
 
         showForegroundOverlaySubject.send(value)
         Task {
@@ -696,7 +749,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets whether performance metrics are enabled and emits update.
     public func setEnablePerformanceMetrics(_ value: Bool) {
-        if value == enablePerformanceMetricsSubject.value { return }
+        if value == enablePerformanceMetricsSubject.value {
+            return
+        }
 
         enablePerformanceMetricsSubject.send(value)
         Task {
@@ -708,7 +763,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets whether optimized performance is enabled and emits update.
     public func setIsOptimizedPerformanceEnabled(_ value: Bool) {
-        if value == isOptimizedPerformanceEnabledSubject.value { return }
+        if value == isOptimizedPerformanceEnabledSubject.value {
+            return
+        }
 
         isOptimizedPerformanceEnabledSubject.send(value)
         Task {
@@ -720,7 +777,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the log level and emits update.
     public func setLogLevel(_ level: Logger.Level) {
-        if level == logLevelSubject.value { return }
+        if level == logLevelSubject.value {
+            return
+        }
 
         logLevelSubject.send(level)
         Logger.logLevel = level
@@ -733,7 +792,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the config file path and emits update.
     public func setConfigFilePath(_ path: String) {
-        if path == configFilePathSubject.value { return }
+        if path == configFilePathSubject.value {
+            return
+        }
 
         UserDefaults.standard.set(path, forKey: UserDefaultsKeys.configFilePath.rawValue)
         configFilePathSubject.send(path)
@@ -744,7 +805,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets whether the user has been asked for screen capture permissions.
     public func setHasAskedForScreenCapturePermissions(_ value: Bool) {
-        if value == hasAskedForScreenCapturePermissionsSubject.value { return }
+        if value == hasAskedForScreenCapturePermissionsSubject.value {
+            return
+        }
 
         UserDefaults.standard.set(value, forKey: UserDefaultsKeys.hasAskedForScreenCapturePermissions.rawValue)
         hasAskedForScreenCapturePermissionsSubject.send(value)
@@ -756,7 +819,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the spaces configuration and emits update.
     public func setSpacesColorProperties(_ value: [ColorProperties]) {
-        if value == spacesColorPropertiesSubject.value { return }
+        if value == spacesColorPropertiesSubject.value {
+            return
+        }
 
         spacesColorPropertiesSubject.send(value)
         Task {
@@ -768,7 +833,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the spaces geometric properties and emits update.
     public func setSpacesGeometricProperties(_ value: [GeometricProperties]) {
-        if value == spacesGeometricPropertiesSubject.value { return }
+        if value == spacesGeometricPropertiesSubject.value {
+            return
+        }
 
         spacesGeometricPropertiesSubject.send(value)
         Task {
@@ -780,7 +847,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the spaces effect properties and emits update.
     public func setSpacesEffectProperties(_ value: [EffectProperties]) {
-        if value == spacesEffectPropertiesSubject.value { return }
+        if value == spacesEffectPropertiesSubject.value {
+            return
+        }
 
         spacesEffectPropertiesSubject.send(value)
         Task {
@@ -792,7 +861,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the spaces appearance mode and emits update.
     public func setSpacesAppearanceMode(_ value: SpacesAppearanceMode) {
-        if value == spacesAppearanceModeSubject.value { return }
+        if value == spacesAppearanceModeSubject.value {
+            return
+        }
 
         spacesAppearanceModeSubject.send(value)
         Task {
@@ -804,7 +875,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the global space color properties and emits update.
     public func setGlobalSpacesColorProperties(_ value: ColorProperties) {
-        if value == globalSpacesColorPropertiesSubject.value { return }
+        if value == globalSpacesColorPropertiesSubject.value {
+            return
+        }
 
         globalSpacesColorPropertiesSubject.send(value)
         Task {
@@ -816,7 +889,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the global space geometric properties and emits update.
     public func setGlobalSpacesGeometricProperties(_ value: GeometricProperties) {
-        if value == globalSpacesGeometricPropertiesSubject.value { return }
+        if value == globalSpacesGeometricPropertiesSubject.value {
+            return
+        }
 
         globalSpacesGeometricPropertiesSubject.send(value)
         Task {
@@ -828,7 +903,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the global space effect properties and emits update.
     public func setGlobalSpacesEffectProperties(_ value: EffectProperties) {
-        if value == globalSpacesEffectPropertiesSubject.value { return }
+        if value == globalSpacesEffectPropertiesSubject.value {
+            return
+        }
 
         globalSpacesEffectPropertiesSubject.send(value)
         Task {
@@ -843,7 +920,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
         // Ensure there is always at least one group
         let groupsToSet = value.isEmpty ? ConfigurationDefaults.groups : value
 
-        if groupsToSet == groupsSubject.value { return }
+        if groupsToSet == groupsSubject.value {
+            return
+        }
 
         groupsSubject.send(groupsToSet)
         Task {
@@ -855,7 +934,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the groups appearance mode and emits update.
     public func setGroupsAppearanceMode(_ value: GroupsAppearanceMode) {
-        if value == groupsAppearanceModeSubject.value { return }
+        if value == groupsAppearanceModeSubject.value {
+            return
+        }
 
         groupsAppearanceModeSubject.send(value)
         Task {
@@ -867,7 +948,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the global groups color properties and emits update.
     public func setGlobalGroupsColorProperties(_ value: ColorProperties) {
-        if value == globalGroupsColorPropertiesSubject.value { return }
+        if value == globalGroupsColorPropertiesSubject.value {
+            return
+        }
 
         globalGroupsColorPropertiesSubject.send(value)
         Task {
@@ -879,7 +962,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the global groups geometric properties and emits update.
     public func setGlobalGroupsGeometricProperties(_ value: GeometricProperties) {
-        if value == globalGroupsGeometricPropertiesSubject.value { return }
+        if value == globalGroupsGeometricPropertiesSubject.value {
+            return
+        }
 
         globalGroupsGeometricPropertiesSubject.send(value)
         Task {
@@ -891,7 +976,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the global groups effect properties and emits update.
     public func setGlobalGroupsEffectProperties(_ value: EffectProperties) {
-        if value == globalGroupsEffectPropertiesSubject.value { return }
+        if value == globalGroupsEffectPropertiesSubject.value {
+            return
+        }
 
         globalGroupsEffectPropertiesSubject.send(value)
         Task {
@@ -903,7 +990,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the theme mode and emits update.
     public func setThemeMode(_ value: ThemeMode) {
-        if value == themeModeSubject.value { return }
+        if value == themeModeSubject.value {
+            return
+        }
 
         themeModeSubject.send(value)
         Task {
@@ -915,7 +1004,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the theme preset and emits update.
     public func setThemePresetColorProperties(_ value: ThemePresetColorProperties) {
-        if value == themePresetColorPropertiesSubject.value { return }
+        if value == themePresetColorPropertiesSubject.value {
+            return
+        }
 
         themePresetColorPropertiesSubject.send(value)
         Task {
@@ -927,7 +1018,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the theme preset geometric properties and emits update.
     public func setThemePresetGeometricProperties(_ value: GeometricProperties) {
-        if value == themePresetGeometricPropertiesSubject.value { return }
+        if value == themePresetGeometricPropertiesSubject.value {
+            return
+        }
 
         themePresetGeometricPropertiesSubject.send(value)
         Task {
@@ -939,7 +1032,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the theme preset effect properties and emits update.
     public func setThemePresetEffectProperties(_ value: EffectProperties) {
-        if value == themePresetEffectPropertiesSubject.value { return }
+        if value == themePresetEffectPropertiesSubject.value {
+            return
+        }
 
         themePresetEffectPropertiesSubject.send(value)
         Task {
@@ -951,7 +1046,9 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the Quick Hide enabled state and emits update.
     public func setQuickHideEnabled(_ value: Bool) {
-        if value == quickHideEnabledSubject.value { return }
+        if value == quickHideEnabledSubject.value {
+            return
+        }
 
         quickHideEnabledSubject.send(value)
         Task {
@@ -963,87 +1060,15 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Sets the Quick Hide trigger key and emits update.
     public func setQuickHideTriggerKey(_ value: QuickHideTriggerKey) {
-        if value == quickHideTriggerKeySubject.value { return }
+        if value == quickHideTriggerKeySubject.value {
+            return
+        }
 
         quickHideTriggerKeySubject.send(value)
         Task {
             if !isUpdatingFromFile {
                 saveConfigurationToFile()
             }
-        }
-    }
-
-    // MARK: - AeroSpace Integration
-
-    /// Sets up observers for the configuration repository.
-    private func setupObservers() {
-        aeroSpacePathPublisher
-            .sink { [weak self] path in
-                Task { @MainActor [weak self] in
-                    let version = await self?.getAeroSpaceVersion(at: path)
-                    self?.currentAeroSpaceVersionSubject.send(version)
-                }
-            }
-            .store(in: &cancellables)
-    }
-
-    /// Gets the version of the AeroSpace binary at the specified path.
-    /// - Parameter path: The path to check for AeroSpace version
-    /// - Returns: The version string if found, nil otherwise
-    private func getAeroSpaceVersion(at path: String) async -> String? {
-        if path.isEmpty { return nil }
-
-        do {
-            let cli = AeroSpaceCLIClient(executablePath: path)
-            let data = try await cli.execute(arguments: ["--version"])
-
-            if
-                let output = String(data: data, encoding: .utf8)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-            {
-                // Extract just the CLI client version from the first line
-                let lines = output.components(separatedBy: .newlines)
-                if let firstLine = lines.first {
-                    // Look for "aerospace CLI client version: " and extract what follows
-                    let prefix = "aerospace CLI client version: "
-                    if firstLine.hasPrefix(prefix) {
-                        let fullVersion = String(firstLine.dropFirst(prefix.count))
-                        // Extract only the version number (before the SHA)
-                        let components = fullVersion.components(separatedBy: " ")
-                        if let versionNumber = components.first {
-                            Logger.info(
-                                "AeroSpace version detected: \(versionNumber)",
-                                category: Logger.config
-                            )
-                            return versionNumber
-                        }
-                    }
-                }
-            }
-        } catch {
-            Logger.warning(
-                "Failed to get AeroSpace version: \(error.localizedDescription)",
-                category: Logger.config
-            )
-        }
-
-        return nil
-    }
-
-    /// Opens the AeroSpace configuration file.
-    /// If no config file exists, creates a default one.
-    public func openAeroSpaceConfig() async {
-        let configPath = await getAeroSpaceConfigPath()
-        NSWorkspace.shared.open(configPath)
-    }
-
-    /// Gets the AeroSpace configuration file path, creating a default one if needed
-    public func getAeroSpaceConfigPath() async -> URL {
-        let cliPath = await fetchAeroSpaceConfigPathFromCLI()
-        return if let path = cliPath, !path.isEmpty {
-            URL(fileURLWithPath: path)
-        } else {
-            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".aerospace.toml")
         }
     }
 
@@ -1056,24 +1081,6 @@ public final class ConfigurationRepository: ConfigurationGateway {
     public func openConfigFile() {
         let configPath = getConfigFilePath()
         NSWorkspace.shared.open(URL(fileURLWithPath: configPath))
-    }
-
-    /// Ask AeroSpace CLI for the effective config path
-    private func fetchAeroSpaceConfigPathFromCLI() async -> String? {
-        let executablePath = aeroSpacePathSubject.value
-        do {
-            let cli = AeroSpaceCLIClient(executablePath: executablePath)
-            let data = try await cli.execute(arguments: ["config", "--config-path"])
-            return String(data: data, encoding: .utf8)?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-        } catch {
-            Logger.error(
-                "Failed to obtain AeroSpace config path from CLI",
-                error: error,
-                category: Logger.config
-            )
-            return nil
-        }
     }
 
     /// Resets all configuration settings to their default values.

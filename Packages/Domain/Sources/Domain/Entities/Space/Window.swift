@@ -7,36 +7,7 @@ import Foundation
 ///
 /// This struct contains information about a window including its identifier,
 /// title, associated application, focus state, workspace assignment, and color properties.
-public struct Window: VisualContainer {
-    public typealias AppearanceMode = WindowsAppearanceMode
-    /// The metadata configuration for Window entities.
-    public static let metadata = VisualContainerMetadata(
-        entityName: String(localized: LocalizedStringResource("Window")),
-        entityNamePlural: String(localized: LocalizedStringResource("Windows")),
-        tagPrefix: "windows",
-        canAddEntities: false,
-        canDeleteEntities: false,
-        showForegroundSection: true,
-        defaultGlobalColorProperties: ConfigurationDefaults.spaceColorProperties,
-        defaultGlobalEffectProperties: ConfigurationDefaults.spaceEffectProperties,
-        defaultGlobalGeometricProperties: ConfigurationDefaults.spaceGeometricProperties,
-        canDeleteEntity: { _ in false }, // Windows cannot be deleted manually
-        footerText: String(localized: LocalizedStringResource(
-            "Windows are managed by the system and cannot be deleted manually."
-        )),
-        resetAlertTitle: String(localized: LocalizedStringResource("Reset Windows")),
-        resetAlertMessage: String(localized: LocalizedStringResource(
-            """
-            Are you sure you want to reset all window configurations to their defaults? \
-            This action cannot be undone.
-            """
-        )),
-        resetButtonTitle: String(localized: LocalizedStringResource("Reset Windows")),
-        resetButtonDescription: String(localized: LocalizedStringResource(
-            "Reset all window configurations to their defaults."
-        ))
-    )
-
+public struct Window: Identifiable, Codable, Equatable, Hashable, Sendable {
     /// The unique identifier for the window.
     public let id: Int
 

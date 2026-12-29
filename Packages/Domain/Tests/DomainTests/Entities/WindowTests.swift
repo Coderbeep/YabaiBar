@@ -320,24 +320,6 @@ final class WindowTests: XCTestCase {
 
     // MARK: - VisualContainer Conformance Tests
 
-    func testVisualContainerMetadata() {
-        // Then metadata should be correctly configured
-        expect(Window.metadata.entityName) == "Window"
-        expect(Window.metadata.entityNamePlural) == "Windows"
-        expect(Window.metadata.tagPrefix) == "windows"
-        expect(Window.metadata.canAddEntities) == false
-        expect(Window.metadata.canDeleteEntities) == false
-        expect(Window.metadata.showForegroundSection) == true
-    }
-
-    func testCannotDeleteWindows() {
-        // Given a window
-        let window = Window(id: 1, title: "Test", appName: "App", workspace: "1")
-
-        // Then it should not be deletable
-        expect(Window.metadata.canDeleteEntity(window)) == false
-    }
-
     // MARK: - Property Tests
 
     func testTitleProperty() {

@@ -163,7 +163,7 @@ private struct ConditionalKeyboardShortcut: ViewModifier {
         MenuDivider(identifier: "1")
 
         MenuItemView(
-            title: "About AeroSpaceBar",
+            title: "About YabaiBar",
             systemImage: "info.circle"
         ) {
             Logger.debug("About tapped", category: Logger.userInterface)

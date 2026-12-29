@@ -1,4 +1,6 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
+// Modifications Copyright (c) 2026 Jakub Kubiak.
+// Modified 2026-08-22 by Jakub Kubiak: Added per-display workspace panels and fullscreen visibility.
 
 import Domain
 import SwiftUI
@@ -13,8 +15,8 @@ import SwiftUI
 /// - Managing the application's lifecycle events
 @MainActor
 public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    /// The menu bar panel that displays the spaces interface.
-    private var spacesPanel: NSPanel?
+    /// Menu bar panels displaying the spaces interface, one per macOS display.
+    private var spacesPanels: [NSPanel] = []
 
     /// The groups panel that displays the groups interface.
     private var groupsPanel: NSPanel?
@@ -98,40 +100,131 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         groupsViewModel = dependencyContainer.getGroupsViewModel()
         Logger.info("GroupsViewModel initialized", category: Logger.app)
 
-        setupSpacesPanel(screenFrame: screenFrame)
+        setupSpacesPanels()
         setupGroupsPanel(screenFrame: screenFrame)
         setupGroupsForegroundOverlayPanel(screenFrame: screenFrame)
     }
 
-    /// Configures and displays the menu bar panel.
+    /// Configures and displays one workspace menu bar panel per macOS display.
     ///
-    /// This method creates or updates the menu bar panel with the correct dimensions
-    /// and content. The panel spans half the screen width and the full screen height.
-    /// positioned on the left side of the screen.
-    /// - Parameter screenFrame: The frame of the main screen (optional).
+    /// Each hosted view uses a one-based `NSScreen.screens` index to render only
+    /// the yabai Spaces attached to that display.
     @MainActor
-    private func setupSpacesPanel(screenFrame: CGRect) {
-        let spacesFrame = NSRect(
-            x: screenFrame.origin.x,
-            y: screenFrame.origin.y,
-            width: screenFrame.width / 2,
-            height: screenFrame.height
-        )
-
+    private func setupSpacesPanels() {
         guard let spacesViewModel else {
             Logger.warning("SpacesViewModel not initialized yet", category: Logger.app)
             return
         }
 
-        let spacesView = SpacesView()
+        let menuBarHeightsByDisplay = detectSystemMenuBarHeightsByDisplay()
+        let usesPerDisplayMenuBarLayout = NSScreen.screens.count > 1
+
+        spacesPanels.forEach { panel in
+            panel.orderOut(nil)
+            panel.close()
+        }
+
+        spacesPanels = NSScreen.screens.enumerated().compactMap { index, screen in
+            let screenFrame = screen.frame
+            let displayId = (screen.deviceDescription[
+                NSDeviceDescriptionKey("NSScreenNumber")
+            ] as? NSNumber)?.uint32Value ?? CGMainDisplayID()
+            let menuBarHeight = menuBarHeightsByDisplay[displayId] ?? fallbackMenuBarHeight(
+                for: screen,
+                mainMenuBarHeight: spacesViewModel.menuBarHeight
+            )
+            let spacesFrame = NSRect(
+                x: screenFrame.origin.x,
+                y: screenFrame.origin.y,
+                width: screenFrame.width / 2,
+                height: screenFrame.height
+            )
+
+            let spacesView = SpacesView(
+                screenIndex: index + 1,
+                displayId: displayId,
+                menuBarHeight: menuBarHeight,
+                panelWidth: spacesFrame.width,
+                usesPerDisplayMenuBarLayout: usesPerDisplayMenuBarLayout
+            )
             .environmentObject(spacesViewModel)
 
-        setupPanel(
-            &spacesPanel,
-            frame: spacesFrame,
-            level: Int(CGWindowLevelForKey(.statusWindow)),
-            hostingRootView: AnyView(spacesView)
-        )
+            var panel: NSPanel?
+            setupPanel(
+                &panel,
+                frame: spacesFrame,
+                level: Int(CGWindowLevelForKey(.statusWindow)),
+                hostingRootView: AnyView(spacesView)
+            )
+            return panel
+        }
+
+        Logger.info("Spaces panels initialized", category: Logger.app, metadata: [
+            "panelCount": spacesPanels.count,
+            "menuBarHeightsByDisplay": menuBarHeightsByDisplay
+                .sorted(by: { $0.key < $1.key })
+                .map { "\($0.key):\($0.value)" }
+                .joined(separator: ",")
+        ])
+    }
+
+    /// Reads the WindowServer menu bar window for each connected display. Unlike
+    /// the global menu bar height, these frames preserve the thinner geometry used
+    /// by external displays when the built-in display has a notch.
+    private func detectSystemMenuBarHeightsByDisplay() -> [UInt32: Double] {
+        guard
+            let windowInfo = CGWindowListCopyWindowInfo(
+                [.optionOnScreenOnly, .excludeDesktopElements],
+                kCGNullWindowID
+            ) as? [[String: Any]]
+        else {
+            return [:]
+        }
+
+        let menuBarFrames = windowInfo.compactMap { info -> CGRect? in
+            guard
+                info[kCGWindowOwnerName as String] as? String == "Window Server",
+                info[kCGWindowName as String] as? String == "Menubar",
+                (info[kCGWindowLayer as String] as? NSNumber)?.int32Value == kCGMainMenuWindowLevel,
+                let bounds = info[kCGWindowBounds as String] as? NSDictionary
+            else {
+                return nil
+            }
+
+            return CGRect(dictionaryRepresentation: bounds)
+        }
+
+        return Dictionary(uniqueKeysWithValues: NSScreen.screens.compactMap { screen -> (UInt32, Double)? in
+            guard
+                let screenNumber = screen.deviceDescription[
+                    NSDeviceDescriptionKey("NSScreenNumber")
+                ] as? NSNumber
+            else {
+                return nil
+            }
+
+            let displayId = screenNumber.uint32Value
+            let displayBounds = CGDisplayBounds(displayId)
+            guard
+                let menuBarFrame = menuBarFrames.first(where: { frame in
+                    displayBounds.contains(CGPoint(x: frame.midX, y: frame.midY))
+                })
+            else {
+                return nil
+            }
+
+            return (displayId, Double(menuBarFrame.height))
+        })
+    }
+
+    /// Provides stable geometry if the system menu bar window is temporarily absent,
+    /// for example while the application launches over a fullscreen Space.
+    private func fallbackMenuBarHeight(for screen: NSScreen, mainMenuBarHeight: Double) -> Double {
+        if screen.safeAreaInsets.top > 0 {
+            return max(mainMenuBarHeight, Double(screen.safeAreaInsets.top))
+        }
+
+        return min(mainMenuBarHeight, 30)
     }
 
     /// Configures and displays the groups panel.
@@ -237,7 +330,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
             newPanel.ignoresMouseEvents = true
         }
         newPanel.collectionBehavior = [.canJoinAllSpaces]
-        newPanel.contentView = NSHostingView(rootView: hostingRootView)
+        let hostingView = NSHostingView(rootView: hostingRootView)
+        hostingView.frame = NSRect(origin: .zero, size: frame.size)
+        hostingView.autoresizingMask = [.width, .height]
+        newPanel.contentView = hostingView
+        // SwiftUI's intrinsic content size must not shrink a per-display panel.
+        newPanel.setFrame(frame, display: true)
         newPanel.orderFront(nil)
         panel = newPanel
     }
@@ -265,7 +363,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
             defer: true
         )
 
-        panel.title = "About AeroSpaceBar"
+        panel.title = "About YabaiBar"
         panel.center()
 
         // Make panel always on top

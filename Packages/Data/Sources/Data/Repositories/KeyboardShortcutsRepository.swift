@@ -2,6 +2,7 @@
 
 import AppKit
 import Combine
+import CoreGraphics
 import Domain
 
 /// Repository implementation for keyboard shortcuts monitoring.
@@ -25,8 +26,8 @@ public final class KeyboardShortcutsRepository: KeyboardShortcutsGateway {
     /// Subject for Quick Hide trigger key press state.
     private let quickHideTriggerKeyPressStateSubject = CurrentValueSubject<Bool, Never>(false)
 
-    /// The currently configured modifier flag to monitor.
-    private var currentModifierFlag: NSEvent.ModifierFlags = .function
+    /// The currently configured modifier key to monitor.
+    private var currentTriggerKey: QuickHideTriggerKey = .fn
 
     /// Monitor for global key events.
     /// Stored as Sendable wrapper to allow access from nonisolated deinit.
@@ -47,7 +48,7 @@ public final class KeyboardShortcutsRepository: KeyboardShortcutsGateway {
     /// - Parameter getQuickHideTriggerKeyUseCase: Use case for getting the Quick Hide trigger key
     public init(getQuickHideTriggerKeyUseCase: GetQuickHideTriggerKeyUseCase) {
         self.getQuickHideTriggerKeyUseCase = getQuickHideTriggerKeyUseCase
-        currentModifierFlag = Self.modifierFlag(for: getQuickHideTriggerKeyUseCase.execute().blockingFirst())
+        currentTriggerKey = getQuickHideTriggerKeyUseCase.execute().blockingFirst()
         setupKeyMonitors()
         subscribeToTriggerKeyChanges()
     }
@@ -75,13 +76,23 @@ public final class KeyboardShortcutsRepository: KeyboardShortcutsGateway {
         }
     }
 
+    /// Maps a trigger key to the session-wide Core Graphics modifier state.
+    private static func eventFlag(for key: QuickHideTriggerKey) -> CGEventFlags {
+        switch key {
+        case .fn: .maskSecondaryFn
+        case .control: .maskControl
+        case .option: .maskAlternate
+        case .command: .maskCommand
+        case .shift: .maskShift
+        }
+    }
+
     /// Subscribes to trigger key changes and updates the monitored modifier flag.
     private func subscribeToTriggerKeyChanges() {
         getQuickHideTriggerKeyUseCase.execute()
             .sink { [weak self] triggerKey in
-                self?.currentModifierFlag = Self.modifierFlag(for: triggerKey)
-                // Reset press state when trigger key changes
-                self?.quickHideTriggerKeyPressStateSubject.send(false)
+                self?.currentTriggerKey = triggerKey
+                self?.refreshQuickHideTriggerKeyPressState()
             }
             .store(in: &cancellables)
     }
@@ -96,7 +107,9 @@ public final class KeyboardShortcutsRepository: KeyboardShortcutsGateway {
             _ = Task { @MainActor in
                 guard let self else { return }
 
-                self.quickHideTriggerKeyPressStateSubject.send(event.modifierFlags.contains(self.currentModifierFlag))
+                self.publishPressState(
+                    event.modifierFlags.contains(Self.modifierFlag(for: self.currentTriggerKey))
+                )
             }
         }
 
@@ -112,6 +125,18 @@ public final class KeyboardShortcutsRepository: KeyboardShortcutsGateway {
         .compactMap(\.self)
 
         keyMonitorsBox.set(monitors)
+    }
+
+    /// Reconciles modifier state independently from `flagsChanged` delivery.
+    public func refreshQuickHideTriggerKeyPressState() {
+        let currentFlags = CGEventSource.flagsState(.combinedSessionState)
+        publishPressState(currentFlags.contains(Self.eventFlag(for: currentTriggerKey)))
+    }
+
+    private func publishPressState(_ isPressed: Bool) {
+        guard quickHideTriggerKeyPressStateSubject.value != isPressed else { return }
+
+        quickHideTriggerKeyPressStateSubject.send(isPressed)
     }
 }
 

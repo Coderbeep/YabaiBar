@@ -1,4 +1,6 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
+// Modifications Copyright (c) 2026 Jakub Kubiak.
+// Modified 2026-08-22 by Jakub Kubiak: Highlighted the visible workspace on each monitor.
 
 import Domain
 import SwiftUI
@@ -11,6 +13,9 @@ import SwiftUI
 struct SpaceView: View {
     /// The space to display.
     let space: Space
+
+    /// Presentation-only title; the underlying workspace keeps its real ID.
+    let displayTitle: String
 
     /// Whether window titles should be displayed.
     let showWindowTitles: Bool
@@ -100,9 +105,9 @@ struct SpaceView: View {
     }
 
     /// Computed property for focus state to avoid repeated calculations.
-    /// - Returns: True if any window in the space is focused or the space itself is focused
+    /// - Returns: True if the workspace is visible or globally focused
     private var isFocused: Bool {
-        space.windows.contains(where: \.isFocused) || space.isFocused
+        space.isVisible || space.isFocused
     }
 
     /// Computed property for minimum height to match spaces with windows.
@@ -123,7 +128,7 @@ struct SpaceView: View {
         HStack(spacing: 0) {
             Spacer().frame(width: 8)
 
-            Text(space.title)
+            Text(displayTitle)
                 .font(.headline)
                 .foregroundColor(currentColorProperties.foregroundColor)
                 .frame(minWidth: 15)
@@ -182,6 +187,7 @@ struct SpaceView: View {
             isFocused: true,
             windows: []
         ),
+        displayTitle: "1",
         showWindowTitles: true,
         focusWindowOnClick: true,
         appearanceMode: .allSpaces,

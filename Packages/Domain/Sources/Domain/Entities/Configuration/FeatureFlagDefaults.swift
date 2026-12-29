@@ -23,27 +23,5 @@ public enum FeatureFlagDefaults {
 
     /// Default state for software updates functionality.
     /// Set to true to enable software update checking and management.
-    public static let enableSoftwareUpdates: Bool = true
-
-    /// Default state for licensing functionality.
-    /// Set to true for debug builds to test licensing features, false for release builds.
-    public static let enableLicensing: Bool = false
-
-    // Default state for trial request functionality.
-    // Set to true for debug builds to allow testing, false for release builds.
-    #if DEBUG
-        public static let enableTrialRequest: Bool = true
-    #else
-        public static let enableTrialRequest: Bool = false
-    #endif
-
-    #if DEBUG
-        /// Default state for mocking an active license.
-        /// Set to false by default, can be enabled for testing licensed features.
-        public static let mockActiveLicense: Bool = false
-
-        /// Default checkout environment for license purchases.
-        /// Set to production by default, can be switched to development for testing.
-        public static let checkoutEnvironment: CheckoutEnvironment = .development
-    #endif
+    public static let enableSoftwareUpdates: Bool = false
 }

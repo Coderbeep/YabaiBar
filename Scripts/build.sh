@@ -1,8 +1,14 @@
 #!/bin/bash
 # Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
-# Build AeroSpaceBar using xcodebuild
+# Build YabaiBar using the inherited AeroSpaceBar Xcode scheme.
 
 set -e
+
+# Prefer the full Xcode toolchain when xcode-select currently points at the
+# standalone Command Line Tools installation.
+if [ -z "${DEVELOPER_DIR:-}" ] && [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
+    export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+fi
 
 # Colors for output
 RED='\033[0;31m'
@@ -25,7 +31,7 @@ usage() {
     cat << EOF
 Usage: $(basename "$0") [options]
 
-Build AeroSpaceBar using xcodebuild
+Build YabaiBar using xcodebuild
 
 Options:
     -c, --configuration <config>  Build configuration (Debug or Release, default: Release)
@@ -76,7 +82,7 @@ if [ ! -d "$XCODEPROJ" ]; then
 fi
 
 echo -e "${BLUE}========================================${NC}"
-echo -e "${BLUE}Building AeroSpaceBar${NC}"
+echo -e "${BLUE}Building YabaiBar${NC}"
 echo -e "${BLUE}========================================${NC}"
 echo -e "Configuration: ${GREEN}$CONFIGURATION${NC}"
 echo -e "Clean build:   ${GREEN}$CLEAN${NC}"
@@ -98,7 +104,7 @@ if [ "$CLEAN" = true ]; then
 fi
 
 # Build
-echo -e "${BLUE}Building AeroSpaceBar ($CONFIGURATION)...${NC}"
+echo -e "${BLUE}Building YabaiBar ($CONFIGURATION)...${NC}"
 xcodebuild -project "$XCODEPROJ" \
     -scheme AeroSpaceBar \
     -configuration "$CONFIGURATION" \
@@ -113,9 +119,9 @@ if [ $BUILD_EXIT_CODE -eq 0 ]; then
     
     # Determine build output path
     if [ "$CONFIGURATION" = "Release" ]; then
-        APP_PATH="$PROJECT_ROOT/build/Build/Products/Release/AeroSpaceBar.app"
+        APP_PATH="$PROJECT_ROOT/build/Build/Products/Release/YabaiBar.app"
     else
-        APP_PATH="$PROJECT_ROOT/build/Build/Products/Debug/AeroSpaceBar.app"
+        APP_PATH="$PROJECT_ROOT/build/Build/Products/Debug/YabaiBar.app"
     fi
     
     if [ -d "$APP_PATH" ]; then

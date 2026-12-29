@@ -102,8 +102,16 @@ final class SpacesViewModelTests: XCTestCase {
             setFocusWindowOnClickUseCase: SetFocusWindowOnClickUseCase(configurationGateway: mockConfigurationGateway),
             getShowEmptySpacesUseCase: GetShowEmptySpacesUseCase(configurationGateway: mockConfigurationGateway),
             setShowEmptySpacesUseCase: SetShowEmptySpacesUseCase(configurationGateway: mockConfigurationGateway),
+            getHiddenSpacesUseCase: GetHiddenSpacesUseCase(configurationGateway: mockConfigurationGateway),
+            setHiddenSpacesUseCase: SetHiddenSpacesUseCase(configurationGateway: mockConfigurationGateway),
             getWallpaperUseCase: getWallpaperUseCase,
             getMenuBarVisibilityUseCase: getMenuBarVisibilityUseCase,
+            getMenuBarVisibilityByDisplayUseCase: GetMenuBarVisibilityByDisplayUseCase(
+                systemMenuBarGateway: mockSystemMenuBarGateway
+            ),
+            getFullscreenDisplayIDsUseCase: GetFullscreenDisplayIDsUseCase(
+                systemMenuBarGateway: mockSystemMenuBarGateway
+            ),
             getMenuBarHeightUseCase: GetMenuBarHeightUseCase(systemMenuBarGateway: mockSystemMenuBarGateway),
             getFeatureFlagsUseCase: GetFeatureFlagsUseCase(gateway: MockFeatureFlagsGateway(flags: FeatureFlags
                     .defaultFlags())),
@@ -165,6 +173,30 @@ final class SpacesViewModelTests: XCTestCase {
             setThemePresetEffectPropertiesUseCase: SetThemePresetEffectPropertiesUseCase(
                 configurationGateway: mockConfigurationGateway
             ),
+            getShowAppleButtonAsSpaceUseCase: GetShowAppleButtonAsSpaceUseCase(
+                configurationGateway: mockConfigurationGateway
+            ),
+            setShowAppleButtonAsSpaceUseCase: SetShowAppleButtonAsSpaceUseCase(
+                configurationGateway: mockConfigurationGateway
+            ),
+            getAppleButtonColorPropertiesUseCase: GetAppleButtonColorPropertiesUseCase(
+                configurationGateway: mockConfigurationGateway
+            ),
+            setAppleButtonColorPropertiesUseCase: SetAppleButtonColorPropertiesUseCase(
+                configurationGateway: mockConfigurationGateway
+            ),
+            getAppleButtonGeometricPropertiesUseCase: GetAppleButtonGeometricPropertiesUseCase(
+                configurationGateway: mockConfigurationGateway
+            ),
+            setAppleButtonGeometricPropertiesUseCase: SetAppleButtonGeometricPropertiesUseCase(
+                configurationGateway: mockConfigurationGateway
+            ),
+            getAppleButtonEffectPropertiesUseCase: GetAppleButtonEffectPropertiesUseCase(
+                configurationGateway: mockConfigurationGateway
+            ),
+            setAppleButtonEffectPropertiesUseCase: SetAppleButtonEffectPropertiesUseCase(
+                configurationGateway: mockConfigurationGateway
+            ),
             getQuickHideTriggerKeyPressStateUseCase: GetQuickHideTriggerKeyPressStateUseCase(
                 keyboardShortcutsGateway: mockKeyboardShortcutsGateway
             ),
@@ -185,6 +217,20 @@ final class SpacesViewModelTests: XCTestCase {
         expect(viewModel.isAeroSpaceRunning) == true
         expect(viewModel.allSpaces.isEmpty) == true
         expect(viewModel.isMenuBarVisible) == true
+        expect(viewModel.fullscreenDisplayIDs.isEmpty) == true
+    }
+
+    func testFullscreenDisplayStateUpdatesIndependentlyFromMenuBarVisibility() {
+        guard let viewModel, let mockSystemMenuBarGateway else {
+            XCTFail("ViewModel and gateway should be initialized")
+            return
+        }
+
+        mockSystemMenuBarGateway.setMenuBarVisibilityByDisplay([42: true])
+        mockSystemMenuBarGateway.setFullscreenDisplayIDs([42])
+
+        expect(viewModel.menuBarVisibilityByDisplay[42]) == true
+        expect(viewModel.fullscreenDisplayIDs) == [42]
     }
 
     // MARK: - AeroSpace Status Tests
@@ -257,7 +303,7 @@ final class SpacesViewModelTests: XCTestCase {
         let testImage = NSImage(size: NSSize(width: 100, height: 100))
         mockSystemMenuBarGateway.setWallpaper(testImage)
         RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-        expect(viewModel.wallpaper).toNot(beNil())
+        expect(viewModel.wallpapersByDisplay[CGMainDisplayID()]).toNot(beNil())
     }
 }
 

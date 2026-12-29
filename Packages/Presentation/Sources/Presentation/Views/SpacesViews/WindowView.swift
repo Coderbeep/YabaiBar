@@ -2,6 +2,7 @@
 // Modifications Copyright (c) 2026 Jakub Kubiak.
 // Modified 2026-08-22 by Jakub Kubiak: Display focused window titles without transition latency.
 // Modified 2026-08-22 by Jakub Kubiak: Keep inactive workspace icons visually secondary.
+// Modified 2026-08-22 by Jakub Kubiak: Display window membership changes without transition latency.
 
 import Domain
 import SwiftUI
@@ -53,9 +54,9 @@ struct WindowView: View {
     }
 
     /// Computed property for space focus state to avoid repeated calculations.
-    /// - Returns: True if the space or one of its windows is focused
+    /// - Returns: True if the space is visible or globally focused
     private var spaceIsFocused: Bool {
-        space.isFocused || space.windows.contains(where: \.isFocused)
+        space.isVisible || space.isFocused
     }
 
     // MARK: - Body
@@ -90,7 +91,10 @@ struct WindowView: View {
             )
         )
         .cornerRadius(8)
-        .transition(.blurReplace)
+        .transition(.identity)
+        .transaction { transaction in
+            transaction.animation = nil
+        }
         .conditionalInteraction(
             isEnabled: focusWindowOnClick,
             isHovered: $isHovered

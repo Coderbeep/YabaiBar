@@ -1,45 +1,16 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
+// Modifications Copyright (c) 2026 Jakub Kubiak.
+// Modified 2026-08-22 by Jakub Kubiak: Added AeroSpace monitor and visibility metadata.
 
 import Foundation
-import SwiftUI
 
 /// Represents a space/workspace in the system.
 ///
 /// This struct contains information about a workspace including its identifier,
 /// focus state, associated windows, and color properties.
-public struct Space: VisualContainer {
-    public typealias AppearanceMode = SpacesAppearanceMode
-
+public struct Space: Identifiable, Codable, Equatable, Hashable, Sendable {
     /// The unique identifier used for the Apple Button virtual space.
     public static let appleButtonId = "\u{F8FF}"
-
-    /// The metadata configuration for Space entities.
-    public static let metadata = VisualContainerMetadata(
-        entityName: String(localized: LocalizedStringResource("Space")),
-        entityNamePlural: String(localized: LocalizedStringResource("Spaces")),
-        tagPrefix: "spaces",
-        canAddEntities: false,
-        canDeleteEntities: false,
-        showForegroundSection: true,
-        defaultGlobalColorProperties: ConfigurationDefaults.spaceColorProperties,
-        defaultGlobalEffectProperties: ConfigurationDefaults.spaceEffectProperties,
-        defaultGlobalGeometricProperties: ConfigurationDefaults.spaceGeometricProperties,
-        canDeleteEntity: { _ in false }, // Spaces cannot be deleted
-        footerText: String(localized: LocalizedStringResource(
-            "Spaces cannot be deleted or added manually - they are managed by AeroSpace."
-        )),
-        resetAlertTitle: String(localized: LocalizedStringResource("Reset Spaces")),
-        resetAlertMessage: String(localized: LocalizedStringResource(
-            """
-            Are you sure you want to reset all spaces to their default configuration? \
-            This action cannot be undone.
-            """
-        )),
-        resetButtonTitle: String(localized: LocalizedStringResource("Reset Spaces")),
-        resetButtonDescription: String(localized: LocalizedStringResource(
-            "Reset all spaces to their default configuration."
-        ))
-    )
 
     /// The unique identifier for the space.
     public var id: String
@@ -52,6 +23,15 @@ public struct Space: VisualContainer {
 
     /// Whether the space is currently focused.
     public var isFocused: Bool
+
+    /// Whether the workspace is currently visible on its assigned monitor.
+    public var isVisible: Bool
+
+    /// AeroSpace's one-based monitor identifier.
+    public var monitorId: Int?
+
+    /// One-based index of the matching display in `NSScreen.screens`.
+    public var monitorAppKitNSScreenScreensId: Int?
 
     /// The windows that belong to this space.
     public var windows: [Window]
@@ -68,6 +48,10 @@ public struct Space: VisualContainer {
     /// Coding keys for JSON serialization.
     public enum CodingKeys: String, CodingKey {
         case id = "workspace"
+        case isFocused = "workspace-is-focused"
+        case isVisible = "workspace-is-visible"
+        case monitorId = "monitor-id"
+        case monitorAppKitNSScreenScreensId = "monitor-appkit-nsscreen-screens-id"
         case colorProperties = "visual-config"
         case geometricProperties = "geometric-config"
         case effectProperties = "effect-config"
@@ -77,6 +61,9 @@ public struct Space: VisualContainer {
     /// - Parameters:
     ///   - id: The unique identifier for the space
     ///   - isFocused: Whether the space is currently focused
+    ///   - isVisible: Whether the workspace is visible on its assigned monitor
+    ///   - monitorId: AeroSpace's one-based monitor identifier
+    ///   - monitorAppKitNSScreenScreensId: One-based index in `NSScreen.screens`
     ///   - windows: The windows that belong to this space
     ///   - colorProperties: The color properties for the space container
     ///   - geometricProperties: The geometric properties for the space container
@@ -84,6 +71,9 @@ public struct Space: VisualContainer {
     public init(
         id: String,
         isFocused: Bool = false,
+        isVisible: Bool = false,
+        monitorId: Int? = nil,
+        monitorAppKitNSScreenScreensId: Int? = nil,
         windows: [Window] = [],
         colorProperties: ColorProperties = ConfigurationDefaults.spaceColorProperties,
         geometricProperties: GeometricProperties = ConfigurationDefaults.spaceGeometricProperties,
@@ -91,6 +81,9 @@ public struct Space: VisualContainer {
     ) {
         self.id = id
         self.isFocused = isFocused
+        self.isVisible = isVisible
+        self.monitorId = monitorId
+        self.monitorAppKitNSScreenScreensId = monitorAppKitNSScreenScreensId
         self.windows = windows
         self.colorProperties = colorProperties
         self.geometricProperties = geometricProperties
@@ -113,7 +106,13 @@ public struct Space: VisualContainer {
         effectProperties = try container.decodeIfPresent(
             EffectProperties.self, forKey: .effectProperties
         ) ?? ConfigurationDefaults.spaceEffectProperties
-        isFocused = false
+        isFocused = try container.decodeIfPresent(Bool.self, forKey: .isFocused) ?? false
+        isVisible = try container.decodeIfPresent(Bool.self, forKey: .isVisible) ?? false
+        monitorId = try container.decodeIfPresent(Int.self, forKey: .monitorId)
+        monitorAppKitNSScreenScreensId = try container.decodeIfPresent(
+            Int.self,
+            forKey: .monitorAppKitNSScreenScreensId
+        )
         windows = []
     }
 

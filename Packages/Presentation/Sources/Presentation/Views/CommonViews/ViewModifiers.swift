@@ -47,8 +47,8 @@ struct HoverState: ViewModifier {
 
 /// Focus state modifier for spaces
 struct SpaceFocusState: ViewModifier {
-    /// Opacity for an inactive workspace container.
-    private static let inactiveWorkspaceOpacity = 0.65
+    /// Opacity for an inactive workspace background.
+    private static let inactiveWorkspaceBackgroundOpacity = 0.65
 
     let isFocused: Bool
     let colorProperties: ColorProperties
@@ -61,29 +61,17 @@ struct SpaceFocusState: ViewModifier {
             .background(
                 GeometryReader { geometry in
                     backgroundView(for: geometry)
+                        .opacity(Self.backgroundOpacity(isFocused: isFocused))
                 }
             )
-            .overlay {
-                if isFocused {
-                    RoundedRectangle(cornerRadius: geometricProperties.cornerRadius, style: .continuous)
-                        .strokeBorder(
-                            colorProperties.foregroundColor.opacity(0.9),
-                            lineWidth: max(2, geometricProperties.borderWidth + 1)
-                        )
-                        .padding(.vertical, geometricProperties.borderWidth)
-                        .accessibilityHidden(true)
-                        .allowsHitTesting(false)
-                }
-            }
-            .opacity(Self.opacity(isFocused: isFocused))
             .padding(.horizontal, ConfigurationDefaults.widgetSpacing + (geometricProperties.borderWidth * 2))
     }
 
-    /// Resolves the opacity for the complete workspace container.
+    /// Resolves the opacity for the workspace background without dimming its label.
     /// - Parameter isFocused: Whether this is the active workspace.
-    /// - Returns: Full opacity for the active workspace and reduced opacity otherwise.
-    static func opacity(isFocused: Bool) -> Double {
-        isFocused ? 1 : inactiveWorkspaceOpacity
+    /// - Returns: Full background opacity for the active workspace and reduced opacity otherwise.
+    static func backgroundOpacity(isFocused: Bool) -> Double {
+        isFocused ? 1 : inactiveWorkspaceBackgroundOpacity
     }
 
     /// Creates the background view based on theme mode and availability.

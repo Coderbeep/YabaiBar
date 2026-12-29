@@ -44,9 +44,6 @@ public protocol ConfigurationGateway {
     /// Publisher that emits log level updates.
     var logLevelPublisher: AnyPublisher<Logger.Level, Never> { get }
 
-    /// Publisher that emits AeroSpace version updates.
-    var currentAeroSpaceVersionPublisher: AnyPublisher<String?, Never> { get }
-
     /// Publisher that emits config file path updates.
     var configFilePathPublisher: AnyPublisher<String, Never> { get }
 
@@ -192,12 +189,6 @@ public protocol ConfigurationGateway {
     func setQuickHideEnabled(_ value: Bool) async
 
     func setQuickHideTriggerKey(_ value: QuickHideTriggerKey) async
-
-    // MARK: - AeroSpace Configuration Management
-
-    func openAeroSpaceConfig() async
-
-    func getAeroSpaceConfigPath() async -> URL
 
     func getConfigFilePath() -> String
 

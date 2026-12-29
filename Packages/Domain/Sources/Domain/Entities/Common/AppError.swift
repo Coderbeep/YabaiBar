@@ -27,7 +27,7 @@ public enum AppError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .aeroSpaceNotRunning:
-            "AeroSpace is not running"
+            "yabai is not running"
 
         case let .commandExecutionError(message):
             "Command execution failed: \(message)"

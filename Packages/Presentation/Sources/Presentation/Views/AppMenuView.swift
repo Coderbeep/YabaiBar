@@ -1,24 +1,11 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
 
-import Domain
 import SwiftUI
 
-/// A SwiftUI view that provides the menu bar extra content for AeroSpaceBar.
+/// A SwiftUI view that provides the menu bar extra content for YabaiBar.
 ///
-/// This view contains menu items for Settings, About, Licensing, and Quit functionality,
-/// replacing the previous NSMenu implementation with a SwiftUI-native approach.
-/// The view uses `.window` style for MenuBarExtra to allow complete customization
-/// while maintaining native macOS menu appearance and behavior.
+/// Only the actions needed by this local workspace bar are exposed.
 public struct AppMenuView: View {
-    /// The license view model that manages license state and actions.
-    @EnvironmentObject private var licenseViewModel: LicenseViewModel
-
-    /// The settings view model that manages application settings.
-    @EnvironmentObject private var settingsViewModel: SettingsViewModel
-
-    /// Environment action to open the settings window.
-    @Environment(\.openSettings) private var openSettings
-
     /// Environment action to dismiss the current modal presentation.
     @Environment(\.dismiss) var dismiss
 
@@ -26,62 +13,22 @@ public struct AppMenuView: View {
 
     public var body: some View {
         VStack(alignment: .center, spacing: 0) {
-            // Settings
             MenuItemView(
-                title: "Settings...",
-                systemImage: "gear",
-                keyboardShortcut: ","
-            ) {
-                openSettings()
-                NSApplication.shared.activate()
-                dismiss()
-            }
-            .tag("app-menu-settings-item")
-
-            MenuDivider(identifier: "1")
-
-            // About
-            MenuItemView(
-                title: "About AeroSpaceBar",
+                title: "About YabaiBar",
                 systemImage: "info.circle"
             ) {
                 showAboutWindow()
                 dismiss()
             }
 
-            // Check for Updates
-            if settingsViewModel.featureFlags.enableSoftwareUpdates {
-                MenuItemView(
-                    title: "Check for Updates…",
-                    systemImage: "arrow.trianglehead.2.clockwise.rotate.90.circle",
-                    keyboardShortcut: "r"
-                ) {
-                    Task.detached(priority: .userInitiated) {
-                        await settingsViewModel.checkForUpdates()
-                    }
-                    dismiss()
-                }
-                .tag("app-menu-check-updates-item")
-            }
-
-            // Quit
-            MenuDivider(identifier: "2")
+            MenuDivider(identifier: "1")
 
             MenuItemView(
-                title: "Quit AeroSpaceBar",
+                title: "Quit YabaiBar",
                 systemImage: "power",
                 keyboardShortcut: "q"
             ) {
                 NSApplication.shared.terminate(nil)
-            }
-
-            // License
-            if licenseViewModel.enableLicense, licenseViewModel.licenseInfo.licenseStatus != LicenseStatus.licensed {
-                LicenseMenuItemView(
-                    licenseInfo: $licenseViewModel.licenseInfo,
-                    enableTrialRequest: licenseViewModel.enableTrialRequest
-                )
-                .tag("app-menu-license-item")
             }
         }
         .padding(5)

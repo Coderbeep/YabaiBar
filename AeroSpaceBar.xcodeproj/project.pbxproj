@@ -11,11 +11,9 @@
 		1AD27C9D2ED2F72A00ED141F /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = 1AD27C9C2ED2F72A00ED141F /* Domain */; };
 		1AD27C9F2ED2F72A00ED141F /* Data in Frameworks */ = {isa = PBXBuildFile; productRef = 1AD27C9E2ED2F72A00ED141F /* Data */; };
 		1AD27CA12ED2F72A00ED141F /* Presentation in Frameworks */ = {isa = PBXBuildFile; productRef = 1AD27CA02ED2F72A00ED141F /* Presentation */; };
-		1AD27CA32ED2F76C00ED141F /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 1AD27CA22ED2F76C00ED141F /* Sparkle */; };
 		1AD27CA52ED2F76C00ED141F /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = 1AD27CA42ED2F76C00ED141F /* Domain */; };
 		1AD27CA72ED2F76C00ED141F /* Data in Frameworks */ = {isa = PBXBuildFile; productRef = 1AD27CA62ED2F76C00ED141F /* Data */; };
 		1AD27CA92ED2F76C00ED141F /* Presentation in Frameworks */ = {isa = PBXBuildFile; productRef = 1AD27CA82ED2F76C00ED141F /* Presentation */; };
-		1AF2D23F2E91868900A850B5 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 1AF2D23E2E91868900A850B5 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -68,7 +66,7 @@
 		1A4E7B5B2E97FF9700A17D69 /* Presentation */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Presentation; sourceTree = "<group>"; };
 		1A4E7B5C2E97FF9700A17D69 /* Data */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Data; sourceTree = "<group>"; };
 		1A6692842ED2E60800B500AE /* AeroSpaceBar.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = AeroSpaceBar.xctestplan; sourceTree = "<group>"; };
-		1AB371752E9BAB000069A41F /* AeroSpaceBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AeroSpaceBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1AB371752E9BAB000069A41F /* YabaiBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YabaiBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1AB620212ED229940040A2F2 /* AeroSpaceBarUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AeroSpaceBarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -166,7 +164,6 @@
 				1AD27C952ED2F2FC00ED141F /* Nimble in Frameworks */,
 				1AD27CA72ED2F76C00ED141F /* Data in Frameworks */,
 				1AD27CA92ED2F76C00ED141F /* Presentation in Frameworks */,
-				1AD27CA32ED2F76C00ED141F /* Sparkle in Frameworks */,
 			);
 		};
 		C10E2F872D41235900AC957C /* Frameworks */ = {
@@ -174,7 +171,6 @@
 			files = (
 				1AD27CA12ED2F72A00ED141F /* Presentation in Frameworks */,
 				1AD27C9D2ED2F72A00ED141F /* Domain in Frameworks */,
-				1AF2D23F2E91868900A850B5 /* Sparkle in Frameworks */,
 				1AD27C9F2ED2F72A00ED141F /* Data in Frameworks */,
 			);
 		};
@@ -219,7 +215,7 @@
 		C10E2F8B2D41235900AC957C /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				1AB371752E9BAB000069A41F /* AeroSpaceBar.app */,
+				1AB371752E9BAB000069A41F /* YabaiBar.app */,
 				1AB620212ED229940040A2F2 /* AeroSpaceBarUITests.xctest */,
 			);
 			name = Products;
@@ -381,7 +377,6 @@
 			name = AeroSpaceBarUITests;
 			packageProductDependencies = (
 				1AD27C942ED2F2FC00ED141F /* Nimble */,
-				1AD27CA22ED2F76C00ED141F /* Sparkle */,
 				1AD27CA42ED2F76C00ED141F /* Domain */,
 				1AD27CA62ED2F76C00ED141F /* Data */,
 				1AD27CA82ED2F76C00ED141F /* Presentation */,
@@ -406,13 +401,12 @@
 			);
 			name = AeroSpaceBar;
 			packageProductDependencies = (
-				1AF2D23E2E91868900A850B5 /* Sparkle */,
 				1AD27C9C2ED2F72A00ED141F /* Domain */,
 				1AD27C9E2ED2F72A00ED141F /* Data */,
 				1AD27CA02ED2F72A00ED141F /* Presentation */,
 			);
 			productName = AeroSpaceBar;
-			productReference = 1AB371752E9BAB000069A41F /* AeroSpaceBar.app */;
+			productReference = 1AB371752E9BAB000069A41F /* YabaiBar.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -466,7 +460,6 @@
 			mainGroup = C10E2F812D41235900AC957C;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				1AF4504E2E90FD6100E65663 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				1A4E7B5E2E97FFCB00A17D69 /* XCLocalSwiftPackageReference "Packages/Domain" */,
 				1A4E7B612E97FFE000A17D69 /* XCLocalSwiftPackageReference "Packages/Data" */,
 				1A4E7B642E97FFF200A17D69 /* XCLocalSwiftPackageReference "Packages/Presentation" */,
@@ -889,7 +882,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.2;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AeroSpaceBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AeroSpaceBar";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YabaiBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YabaiBar";
 			};
 			name = Debug;
 		};
@@ -910,7 +903,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.2;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AeroSpaceBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AeroSpaceBar";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YabaiBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YabaiBar";
 			};
 			name = Release;
 		};
@@ -1013,7 +1006,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.2;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AeroSpaceBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AeroSpaceBar";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YabaiBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YabaiBar";
 			};
 			name = Debug;
 		};
@@ -1034,7 +1027,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.2;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AeroSpaceBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AeroSpaceBar";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YabaiBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/YabaiBar";
 			};
 			name = Release;
 		};
@@ -1285,7 +1278,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_ASSET_PATHS = "AeroSpaceBar/Resources/Licenses/AeroSpace-MIT.txt AeroSpaceBar/Resources AeroSpaceBar/Info.plist AeroSpaceBar/Resources/Licenses/AsyncFileMonitor-MIT.txt AeroSpaceBar/Resources/Assets.xcassets AeroSpaceBar/AeroSpaceBar.entitlements AeroSpaceBar/Resources/Licenses/TOMLKit-MIT.txt AeroSpaceBar/Resources/Licenses/ModifiedCopyMacro-MIT.txt AeroSpaceBar/Resources/Licenses/Sparkle-MIT.txt";
+				DEVELOPMENT_ASSET_PATHS = "AeroSpaceBar/Resources/Licenses/AeroSpace-MIT.txt AeroSpaceBar/Resources AeroSpaceBar/Info.plist AeroSpaceBar/Resources/Licenses/AsyncFileMonitor-MIT.txt AeroSpaceBar/Resources/Assets.xcassets AeroSpaceBar/AeroSpaceBar.entitlements AeroSpaceBar/Resources/Licenses/TOMLKit-MIT.txt AeroSpaceBar/Resources/Licenses/ModifiedCopyMacro-MIT.txt";
 				DEVELOPMENT_TEAM = 53JNQ2ENLL;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -1296,7 +1289,7 @@
 				EXCLUDED_SOURCE_FILE_NAMES = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AeroSpaceBar/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = AeroSpaceBar;
+				INFOPLIST_KEY_CFBundleDisplayName = YabaiBar;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Ronen Druker";
@@ -1307,8 +1300,8 @@
 				LD_WARN_DUPLICATE_LIBRARIES = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
 				MARKETING_VERSION = 1.0.0-beta.13;
-				PRODUCT_BUNDLE_IDENTIFIER = com.rdrkr.AeroSpaceBar;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.coderbeep.YabaiBar;
+				PRODUCT_NAME = YabaiBar;
 				RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES = NO;
 				RUNTIME_EXCEPTION_ALLOW_JIT = NO;
 				RUNTIME_EXCEPTION_ALLOW_UNSIGNED_EXECUTABLE_MEMORY = NO;
@@ -1335,7 +1328,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_ASSET_PATHS = "AeroSpaceBar/Resources/Licenses/AeroSpace-MIT.txt AeroSpaceBar/Resources AeroSpaceBar/Info.plist AeroSpaceBar/Resources/Licenses/AsyncFileMonitor-MIT.txt AeroSpaceBar/Resources/Assets.xcassets AeroSpaceBar/AeroSpaceBar.entitlements AeroSpaceBar/Resources/Licenses/TOMLKit-MIT.txt AeroSpaceBar/Resources/Licenses/ModifiedCopyMacro-MIT.txt AeroSpaceBar/Resources/Licenses/Sparkle-MIT.txt";
+				DEVELOPMENT_ASSET_PATHS = "AeroSpaceBar/Resources/Licenses/AeroSpace-MIT.txt AeroSpaceBar/Resources AeroSpaceBar/Info.plist AeroSpaceBar/Resources/Licenses/AsyncFileMonitor-MIT.txt AeroSpaceBar/Resources/Assets.xcassets AeroSpaceBar/AeroSpaceBar.entitlements AeroSpaceBar/Resources/Licenses/TOMLKit-MIT.txt AeroSpaceBar/Resources/Licenses/ModifiedCopyMacro-MIT.txt";
 				DEVELOPMENT_TEAM = 53JNQ2ENLL;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -1346,7 +1339,7 @@
 				EXCLUDED_SOURCE_FILE_NAMES = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AeroSpaceBar/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = AeroSpaceBar;
+				INFOPLIST_KEY_CFBundleDisplayName = YabaiBar;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Ronen Druker";
@@ -1357,8 +1350,8 @@
 				LD_WARN_DUPLICATE_LIBRARIES = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
 				MARKETING_VERSION = 1.0.0-beta.13;
-				PRODUCT_BUNDLE_IDENTIFIER = com.rdrkr.AeroSpaceBar;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.coderbeep.YabaiBar;
+				PRODUCT_NAME = YabaiBar;
 				RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES = NO;
 				RUNTIME_EXCEPTION_ALLOW_JIT = NO;
 				RUNTIME_EXCEPTION_ALLOW_UNSIGNED_EXECUTABLE_MEMORY = NO;
@@ -1472,14 +1465,6 @@
 				version = 13.8.0;
 			};
 		};
-		1AF4504E2E90FD6100E65663 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sparkle-project/Sparkle";
-			requirement = {
-				kind = exactVersion;
-				version = 2.8.0;
-			};
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1503,11 +1488,6 @@
 			package = 1A4E7B642E97FFF200A17D69 /* XCLocalSwiftPackageReference "Packages/Presentation" */;
 			productName = Presentation;
 		};
-		1AD27CA22ED2F76C00ED141F /* Sparkle */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 1AF4504E2E90FD6100E65663 /* XCRemoteSwiftPackageReference "Sparkle" */;
-			productName = Sparkle;
-		};
 		1AD27CA42ED2F76C00ED141F /* Domain */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 1A4E7B5E2E97FFCB00A17D69 /* XCLocalSwiftPackageReference "Packages/Domain" */;
@@ -1522,11 +1502,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 1A4E7B642E97FFF200A17D69 /* XCLocalSwiftPackageReference "Packages/Presentation" */;
 			productName = Presentation;
-		};
-		1AF2D23E2E91868900A850B5 /* Sparkle */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 1AF4504E2E90FD6100E65663 /* XCRemoteSwiftPackageReference "Sparkle" */;
-			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

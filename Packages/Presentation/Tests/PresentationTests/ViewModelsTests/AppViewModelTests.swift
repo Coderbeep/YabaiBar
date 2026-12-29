@@ -254,7 +254,8 @@ final class AppViewModelTests: XCTestCase {
 
     func testMemoryManagement() {
         // Given view model
-        weak var weakViewModel = viewModel
+        weak var weakViewModel: AppViewModel?
+        weakViewModel = viewModel
 
         // When deallocating view model and breaking all references
         cancellables = nil

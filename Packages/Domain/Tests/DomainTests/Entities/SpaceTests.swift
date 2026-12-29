@@ -1,4 +1,6 @@
 // Copyright (c) 2026 AeroSpaceBar by Ronen Druker.
+// Modifications Copyright (c) 2026 Jakub Kubiak.
+// Modified 2026-08-22 by Jakub Kubiak: Covered workspace monitor metadata.
 
 import Combine
 import Domain
@@ -16,6 +18,9 @@ final class SpaceTests: XCTestCase {
         // Then it should have correct default values
         expect(space.id) == "1"
         expect(space.isFocused) == false
+        expect(space.isVisible) == false
+        expect(space.monitorId).to(beNil())
+        expect(space.monitorAppKitNSScreenScreensId).to(beNil())
         expect(space.windows.isEmpty) == true
         expect(space.colorProperties) == ConfigurationDefaults.spaceColorProperties
         expect(space.geometricProperties) == ConfigurationDefaults.spaceGeometricProperties
@@ -115,6 +120,10 @@ final class SpaceTests: XCTestCase {
         let json = """
         {
             "workspace": "decode-test",
+            "workspace-is-focused": true,
+            "workspace-is-visible": true,
+            "monitor-id": 2,
+            "monitor-appkit-nsscreen-screens-id": 3,
             "visual-config": {
                 "background-tint-color": {"red": 0.67, "green": 0.8, "blue": 0.93, "alpha": 1.0},
                 "border-tint-color": {"red": 0.67, "green": 0.8, "blue": 0.93, "alpha": 1.0},
@@ -139,7 +148,10 @@ final class SpaceTests: XCTestCase {
 
         // Then it should decode correctly
         expect(space.id) == "decode-test"
-        expect(space.isFocused) == false // Default value
+        expect(space.isFocused) == true
+        expect(space.isVisible) == true
+        expect(space.monitorId) == 2
+        expect(space.monitorAppKitNSScreenScreensId) == 3
         expect(space.windows.isEmpty) == true // Default value
         expect(space.geometricProperties.cornerRadius) == 20.0
         expect(space.geometricProperties.borderWidth) == 2.0
@@ -237,26 +249,6 @@ final class SpaceTests: XCTestCase {
 
         // Then they should not be equal
         expect(space1) != space2
-    }
-
-    // MARK: - VisualContainer Conformance Tests
-
-    func testVisualContainerMetadata() {
-        // Then metadata should be correctly configured
-        expect(Space.metadata.entityName) == "Space"
-        expect(Space.metadata.entityNamePlural) == "Spaces"
-        expect(Space.metadata.tagPrefix) == "spaces"
-        expect(Space.metadata.canAddEntities) == false
-        expect(Space.metadata.canDeleteEntities) == false
-        expect(Space.metadata.showForegroundSection) == true
-    }
-
-    func testCannotDeleteSpaces() {
-        // Given a space
-        let space = Space(id: "1")
-
-        // Then it should not be deletable
-        expect(Space.metadata.canDeleteEntity(space)) == false
     }
 
     // MARK: - Fixture Tests

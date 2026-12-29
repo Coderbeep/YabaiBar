@@ -1,4 +1,6 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
+// Modifications Copyright (c) 2026 Jakub Kubiak.
+// Modified 2026-08-22 by Jakub Kubiak: Injected per-display menu bar visibility.
 
 import AppKit
 import Data
@@ -22,16 +24,14 @@ public final class DependencyContainer {
 
     // MARK: - Repositories
 
-    /// The spaces gateway for managing AeroSpace interactions.
+    /// The spaces gateway for managing yabai interactions.
     ///
     /// This service is lazily initialized and provides access to spaces data
     /// and window management functionality.
-    private lazy var spacesGateway: SpacesGateway = AeroSpaceRepository(
+    private lazy var spacesGateway: SpacesGateway = YabaiRepository(
         iconCache: iconCache,
-        getAeroSpacePathUseCase: makeGetAeroSpacePathUseCase(),
-        getAeroSpaceConfigPathUseCase: makeGetAeroSpaceConfigPathUseCase(),
-        getOptimizedPerformanceEnabledUseCase: makeGetOptimizedPerformanceEnabledUseCase(),
-        getSpacesColorPropertiesUseCase: makeGetSpacesColorPropertiesUseCase()
+        getSpacesColorPropertiesUseCase: makeGetSpacesColorPropertiesUseCase(),
+        executablePath: makeGetAeroSpacePathUseCase().execute().blockingFirst()
     )
 
     /// The configuration gateway for managing application settings.
@@ -71,44 +71,6 @@ public final class DependencyContainer {
         getQuickHideTriggerKeyUseCase: makeGetQuickHideTriggerKeyUseCase()
     )
 
-    /// The SettingsViewModel instance.
-    private lazy var settingsViewModel: SettingsViewModel = .init(
-        getMenuBarAppsUseCase: makeGetMenuBarAppsUseCase(),
-        getScreenCapturePermissionGrantedUseCase: makeGetScreenCapturePermissionGrantedUseCase(),
-        requestScreenCapturePermissionsUseCase: makeRequestScreenCapturePermissionsUseCase(),
-        getAeroSpacePathUseCase: makeGetAeroSpacePathUseCase(),
-        setAeroSpacePathUseCase: makeSetAeroSpaceCustomPathUseCase(),
-        getAeroSpaceVersionUseCase: makeGetAeroSpaceVersionUseCase(),
-        openAeroSpaceConfigUseCase: makeOpenAeroSpaceConfigUseCase(),
-        resetConfigurationUseCase: makeResetConfigurationUseCase(),
-        getLogLevelUseCase: makeGetLogLevelUseCase(),
-        setLogLevelUseCase: makeSetLogLevelUseCase(),
-        getEnablePerformanceMetricsUseCase: makeGetEnablePerformanceMetricsUseCase(),
-        setEnablePerformanceMetricsUseCase: makeSetEnablePerformanceMetricsUseCase(),
-        getOptimizedPerformanceEnabledUseCase: makeGetOptimizedPerformanceEnabledUseCase(),
-        setOptimizedPerformanceEnabledUseCase: makeSetOptimizedPerformanceEnabledUseCase(),
-        getFeatureFlagsUseCase: makeGetFeatureFlagsUseCase(),
-        getEnableLicensingUseCase: makeGetEnableLicensingUseCase(),
-        getEnableTrialRequestUseCase: makeGetEnableTrialRequestUseCase(),
-        getConfigFilePathUseCase: makeGetConfigFilePathUseCase(),
-        setConfigFilePathUseCase: makeSetConfigFilePathUseCase(),
-        openConfigFileUseCase: makeOpenConfigFileUseCase(),
-        getThemeModeUseCase: makeGetThemeModeUseCase(),
-        setThemeModeUseCase: makeSetThemeModeUseCase(),
-        getThemePresetColorPropertiesUseCase: makeGetThemePresetColorPropertiesUseCase(),
-        setThemePresetColorPropertiesUseCase: makeSetThemePresetColorPropertiesUseCase(),
-        getAutomaticCheckForUpdatesEnabledUseCase: makeGetAutomaticCheckForUpdatesEnabledUseCase(),
-        setAutomaticCheckForUpdatesEnabledUseCase: makeSetAutomaticCheckForUpdatesEnabledUseCase(),
-        getAutomaticDownloadUpdatesEnabledUseCase: makeGetAutomaticDownloadUpdatesEnabledUseCase(),
-        setAutomaticDownloadUpdatesEnabledUseCase: makeSetAutomaticDownloadUpdatesEnabledUseCase(),
-        getLastUpdateCheckDateUseCase: makeGetLastUpdateCheckDateUseCase(),
-        checkForUpdatesUseCase: makeCheckForUpdatesUseCase(),
-        getQuickHideEnabledUseCase: makeGetQuickHideEnabledUseCase(),
-        setQuickHideEnabledUseCase: makeSetQuickHideEnabledUseCase(),
-        getQuickHideTriggerKeyUseCase: makeGetQuickHideTriggerKeyUseCase(),
-        setQuickHideTriggerKeyUseCase: makeSetQuickHideTriggerKeyUseCase()
-    )
-
     /// The SpacesViewModel instance.
     private lazy var spacesViewModel: SpacesViewModel = .init(
         getSpacesUseCase: makeGetSpacesUseCase(),
@@ -126,6 +88,8 @@ public final class DependencyContainer {
         setHiddenSpacesUseCase: makeSetHiddenSpacesUseCase(),
         getWallpaperUseCase: makeGetWallpaperUseCase(),
         getMenuBarVisibilityUseCase: makeGetMenuBarVisibilityUseCase(),
+        getMenuBarVisibilityByDisplayUseCase: makeGetMenuBarVisibilityByDisplayUseCase(),
+        getFullscreenDisplayIDsUseCase: makeGetFullscreenDisplayIDsUseCase(),
         getMenuBarHeightUseCase: makeGetMenuBarHeightUseCase(),
         getFeatureFlagsUseCase: makeGetFeatureFlagsUseCase(),
         getSpacesAppearanceModeUseCase: makeGetSpacesAppearanceModeUseCase(),
@@ -158,19 +122,6 @@ public final class DependencyContainer {
         setAppleButtonEffectPropertiesUseCase: makeSetAppleButtonEffectPropertiesUseCase(),
         getQuickHideTriggerKeyPressStateUseCase: makeGetQuickHideTriggerKeyPressStateUseCase(),
         getQuickHideEnabledUseCase: makeGetQuickHideEnabledUseCase()
-    )
-
-    /// The LicenseViewModel instance.
-    private lazy var licenseViewModel: LicenseViewModel = .init(
-        getLicenseInfoUseCase: makeGetLicenseInfoUseCase(),
-        activateLicenseUseCase: makeActivateLicenseUseCase(),
-        openCheckoutUseCase: makeOpenCheckoutUseCase(),
-        deactivateLicenseUseCase: makeDeactivateLicenseUseCase(),
-        getEnableLicensingUseCase: makeGetEnableLicensingUseCase(),
-        getEnableTrialRequestUseCase: makeGetEnableTrialRequestUseCase(),
-        setUserNameUseCase: makeSetUserNameUseCase(),
-        setProfileImageDataUseCase: makeSetProfileImageDataUseCase(),
-        hasTrialBeenUsedUseCase: makeHasTrialBeenUsedUseCase()
     )
 
     /// The GroupsViewModel instance.
@@ -207,41 +158,11 @@ public final class DependencyContainer {
         setShowForegroundOverlayUseCase: makeSetShowForegroundOverlayUseCase()
     )
 
-    /// The license gateway for managing application license.
-    private lazy var licenseGateway: LicenseGateway = LemonSqueezyLicenseRepository()
-
     /// The feature flags gateway for managing development feature toggles.
     ///
     /// This gateway is only available in debug builds and provides access to
     /// feature flags for controlling experimental and development features.
-    private lazy var featureFlagsGateway: FeatureFlagsGateway = FeatureFlagsRepository(
-        getLicenseInfoUseCase: makeGetLicenseInfoUseCase(),
-        getEnableLicensingUseCase: makeGetEnableLicensingUseCase()
-    )
-
-    /// The software update gateway for managing application updates.
-    ///
-    /// This gateway provides access to update checking and automatic update settings.
-    private lazy var softwareUpdateGateway: SoftwareUpdateGateway = SparkleSoftwareUpdateRepository()
-
-    #if DEBUG
-        /// The DeveloperSettingsViewModel instance for managing developer settings.
-        private lazy var developerSettingsViewModel: DeveloperSettingsViewModel = .init(
-            getFeatureFlagsUseCase: makeGetFeatureFlagsUseCase(),
-            setFeatureFlagsUseCase: makeSetFeatureFlagsUseCase(),
-            getEnableLicensingUseCase: makeGetEnableLicensingUseCase(),
-            setEnableLicensingUseCase: makeSetEnableLicensingUseCase(),
-            getEnableTrialRequestUseCase: makeGetEnableTrialRequestUseCase(),
-            setEnableTrialRequestUseCase: makeSetEnableTrialRequestUseCase(),
-            getMockActiveLicenseUseCase: makeGetMockActiveLicenseUseCase(),
-            setMockActiveLicenseUseCase: makeSetMockActiveLicenseUseCase(),
-            getCheckoutEnvironmentUseCase: makeGetCheckoutEnvironmentUseCase(),
-            setCheckoutEnvironmentUseCase: makeSetCheckoutEnvironmentUseCase(),
-            getLicenseInfoUseCase: makeGetLicenseInfoUseCase(),
-            resetLicenseFeatureFlagsUseCase: makeResetLicenseFeatureFlagsUseCase(),
-            getHasAskedForScreenCapturePermissionsUseCase: makeGetHasAskedForScreenCapturePermissionsUseCase()
-        )
-    #endif
+    private lazy var featureFlagsGateway: FeatureFlagsGateway = LocalFeatureFlagsRepository()
 
     // MARK: - Public Access
 
@@ -257,12 +178,6 @@ public final class DependencyContainer {
         appViewModel
     }
 
-    /// Gets the settings view model instance.
-    /// - Returns: The settings view model instance
-    public func getSettingsViewModel() -> SettingsViewModel {
-        settingsViewModel
-    }
-
     /// Gets the spaces view model instance.
     /// - Returns: The spaces view model instance
     public func getSpacesViewModel() -> SpacesViewModel {
@@ -273,12 +188,6 @@ public final class DependencyContainer {
     /// - Returns: The groups view model instance
     public func getGroupsViewModel() -> GroupsViewModel {
         groupsViewModel
-    }
-
-    /// Gets the license view model instance.
-    /// - Returns: The license view model instance
-    public func getLicenseViewModel() -> LicenseViewModel {
-        licenseViewModel
     }
 
     // MARK: - Spaces Use Cases
@@ -313,12 +222,6 @@ public final class DependencyContainer {
         StartAeroSpaceUseCase(spacesGateway: spacesGateway)
     }
 
-    /// Creates a new GetAeroSpaceVersionUseCase instance.
-    /// - Returns: A new GetAeroSpaceVersionUseCase instance
-    func makeGetAeroSpaceVersionUseCase() -> GetAeroSpaceVersionUseCase {
-        GetAeroSpaceVersionUseCase(configurationGateway: configurationGateway)
-    }
-
     // MARK: - Wallpaper Use Cases
 
     /// Creates a new GetWallpaperUseCase instance.
@@ -331,18 +234,6 @@ public final class DependencyContainer {
     /// - Returns: A new GetMenuBarAppsUseCase instance
     func makeGetMenuBarAppsUseCase() -> GetMenuBarAppsUseCase {
         GetMenuBarAppsUseCase(systemMenuBarGateway: systemMenuBarGateway)
-    }
-
-    /// Creates a new GetScreenCapturePermissionGrantedUseCase instance.
-    /// - Returns: A new GetScreenCapturePermissionGrantedUseCase instance
-    func makeGetScreenCapturePermissionGrantedUseCase() -> GetScreenCapturePermissionGrantedUseCase {
-        GetScreenCapturePermissionGrantedUseCase(systemMenuBarGateway: systemMenuBarGateway)
-    }
-
-    /// Creates a new RequestScreenCapturePermissionsUseCase instance.
-    /// - Returns: A new RequestScreenCapturePermissionsUseCase instance
-    func makeRequestScreenCapturePermissionsUseCase() -> RequestScreenCapturePermissionsUseCase {
-        RequestScreenCapturePermissionsUseCase(systemMenuBarGateway: systemMenuBarGateway)
     }
 
     // MARK: - Display Use Cases
@@ -614,22 +505,10 @@ public final class DependencyContainer {
         GetThemeModeUseCase(configurationGateway: configurationGateway)
     }
 
-    /// Creates a new SetThemeModeUseCase instance.
-    /// - Returns: A new SetThemeModeUseCase instance
-    func makeSetThemeModeUseCase() -> SetThemeModeUseCase {
-        SetThemeModeUseCase(configurationGateway: configurationGateway)
-    }
-
     /// Creates a new GetThemePresetColorPropertiesUseCase instance.
     /// - Returns: A new GetThemePresetColorPropertiesUseCase instance
     func makeGetThemePresetColorPropertiesUseCase() -> GetThemePresetColorPropertiesUseCase {
         GetThemePresetColorPropertiesUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new SetThemePresetColorPropertiesUseCase instance.
-    /// - Returns: A new SetThemePresetColorPropertiesUseCase instance
-    func makeSetThemePresetColorPropertiesUseCase() -> SetThemePresetColorPropertiesUseCase {
-        SetThemePresetColorPropertiesUseCase(configurationGateway: configurationGateway)
     }
 
     /// Creates a new GetThemePresetGeometricPropertiesUseCase instance.
@@ -664,48 +543,6 @@ public final class DependencyContainer {
         GetAeroSpacePathUseCase(configurationGateway: configurationGateway)
     }
 
-    /// Creates a new SetAeroSpacePathUseCase instance.
-    /// - Returns: A new SetAeroSpacePathUseCase instance
-    func makeSetAeroSpaceCustomPathUseCase() -> SetAeroSpacePathUseCase {
-        SetAeroSpacePathUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new OpenAeroSpaceConfigUseCase instance.
-    /// - Returns: A new OpenAeroSpaceConfigUseCase instance
-    func makeOpenAeroSpaceConfigUseCase() -> OpenAeroSpaceConfigUseCase {
-        OpenAeroSpaceConfigUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new GetAeroSpaceConfigPathUseCase instance.
-    /// - Returns: A new GetAeroSpaceConfigPathUseCase instance
-    func makeGetAeroSpaceConfigPathUseCase() -> GetAeroSpaceConfigPathUseCase {
-        GetAeroSpaceConfigPathUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new ResetConfigurationUseCase instance.
-    /// - Returns: A new ResetConfigurationUseCase instance
-    func makeResetConfigurationUseCase() -> ResetConfigurationUseCase {
-        ResetConfigurationUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new GetConfigFilePathUseCase instance.
-    /// - Returns: A new GetConfigFilePathUseCase instance
-    func makeGetConfigFilePathUseCase() -> GetConfigFilePathUseCase {
-        GetConfigFilePathUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new SetConfigFilePathUseCase instance.
-    /// - Returns: A new SetConfigFilePathUseCase instance
-    func makeSetConfigFilePathUseCase() -> SetConfigFilePathUseCase {
-        SetConfigFilePathUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new OpenConfigFileUseCase instance.
-    /// - Returns: A new OpenConfigFileUseCase instance
-    func makeOpenConfigFileUseCase() -> OpenConfigFileUseCase {
-        OpenConfigFileUseCase(configurationGateway: configurationGateway)
-    }
-
     /// Creates a new GetHasAskedForScreenCapturePermissionsUseCase instance.
     /// - Returns: A new GetHasAskedForScreenCapturePermissionsUseCase instance
     func makeGetHasAskedForScreenCapturePermissionsUseCase() -> GetHasAskedForScreenCapturePermissionsUseCase {
@@ -719,42 +556,6 @@ public final class DependencyContainer {
     }
 
     // MARK: - System Use Cases
-
-    /// Creates a new GetEnablePerformanceMetricsUseCase instance.
-    /// - Returns: A new GetEnablePerformanceMetricsUseCase instance
-    func makeGetEnablePerformanceMetricsUseCase() -> GetEnablePerformanceMetricsUseCase {
-        GetEnablePerformanceMetricsUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new SetEnablePerformanceMetricsUseCase instance.
-    /// - Returns: A new SetEnablePerformanceMetricsUseCase instance
-    func makeSetEnablePerformanceMetricsUseCase() -> SetEnablePerformanceMetricsUseCase {
-        SetEnablePerformanceMetricsUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new GetOptimizedPerformanceEnabledUseCase instance.
-    /// - Returns: A new GetOptimizedPerformanceEnabledUseCase instance
-    func makeGetOptimizedPerformanceEnabledUseCase() -> GetOptimizedPerformanceEnabledUseCase {
-        GetOptimizedPerformanceEnabledUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new SetOptimizedPerformanceEnabledUseCase instance.
-    /// - Returns: A new SetOptimizedPerformanceEnabledUseCase instance
-    func makeSetOptimizedPerformanceEnabledUseCase() -> SetOptimizedPerformanceEnabledUseCase {
-        SetOptimizedPerformanceEnabledUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new GetLogLevelUseCase instance.
-    /// - Returns: A new GetLogLevelUseCase instance
-    func makeGetLogLevelUseCase() -> GetLogLevelUseCase {
-        GetLogLevelUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new SetLogLevelUseCase instance.
-    /// - Returns: A new SetLogLevelUseCase instance
-    func makeSetLogLevelUseCase() -> SetLogLevelUseCase {
-        SetLogLevelUseCase(configurationGateway: configurationGateway)
-    }
 
     /// Creates a new GetShowWindowTitlesUseCase instance.
     /// - Returns: A new GetShowWindowTitlesUseCase instance
@@ -784,6 +585,16 @@ public final class DependencyContainer {
         GetMenuBarVisibilityUseCase(systemMenuBarGateway: systemMenuBarGateway)
     }
 
+    /// Creates a use case for per-display AeroSpaceBar visibility.
+    func makeGetMenuBarVisibilityByDisplayUseCase() -> GetMenuBarVisibilityByDisplayUseCase {
+        GetMenuBarVisibilityByDisplayUseCase(systemMenuBarGateway: systemMenuBarGateway)
+    }
+
+    /// Creates a use case for confirmed native-fullscreen displays.
+    func makeGetFullscreenDisplayIDsUseCase() -> GetFullscreenDisplayIDsUseCase {
+        GetFullscreenDisplayIDsUseCase(systemMenuBarGateway: systemMenuBarGateway)
+    }
+
     // MARK: - Quick Hide Use Cases
 
     /// Creates a new GetQuickHideEnabledUseCase instance.
@@ -792,22 +603,10 @@ public final class DependencyContainer {
         GetQuickHideEnabledUseCase(configurationGateway: configurationGateway)
     }
 
-    /// Creates a new SetQuickHideEnabledUseCase instance.
-    /// - Returns: A new SetQuickHideEnabledUseCase instance
-    func makeSetQuickHideEnabledUseCase() -> SetQuickHideEnabledUseCase {
-        SetQuickHideEnabledUseCase(configurationGateway: configurationGateway)
-    }
-
     /// Creates a new GetQuickHideTriggerKeyUseCase instance.
     /// - Returns: A new GetQuickHideTriggerKeyUseCase instance
     func makeGetQuickHideTriggerKeyUseCase() -> GetQuickHideTriggerKeyUseCase {
         GetQuickHideTriggerKeyUseCase(configurationGateway: configurationGateway)
-    }
-
-    /// Creates a new SetQuickHideTriggerKeyUseCase instance.
-    /// - Returns: A new SetQuickHideTriggerKeyUseCase instance
-    func makeSetQuickHideTriggerKeyUseCase() -> SetQuickHideTriggerKeyUseCase {
-        SetQuickHideTriggerKeyUseCase(configurationGateway: configurationGateway)
     }
 
     // MARK: - Keyboard Shortcuts Use Cases
@@ -825,158 +624,4 @@ public final class DependencyContainer {
     func makeGetFeatureFlagsUseCase() -> GetFeatureFlagsUseCase {
         GetFeatureFlagsUseCase(gateway: featureFlagsGateway)
     }
-
-    // MARK: - License Feature Flags Use Cases
-
-    /// Creates a new GetEnableLicensingUseCase instance.
-    /// - Returns: A new GetEnableLicensingUseCase instance
-    func makeGetEnableLicensingUseCase() -> GetEnableLicensingUseCase {
-        GetEnableLicensingUseCase(gateway: licenseGateway)
-    }
-
-    /// Creates a new SetEnableLicensingUseCase instance.
-    /// - Returns: A new SetEnableLicensingUseCase instance
-    func makeSetEnableLicensingUseCase() -> SetEnableLicensingUseCase {
-        SetEnableLicensingUseCase(gateway: licenseGateway)
-    }
-
-    /// Creates a new GetEnableTrialRequestUseCase instance.
-    /// - Returns: A new GetEnableTrialRequestUseCase instance
-    func makeGetEnableTrialRequestUseCase() -> GetEnableTrialRequestUseCase {
-        GetEnableTrialRequestUseCase(gateway: licenseGateway)
-    }
-
-    /// Creates a new SetEnableTrialRequestUseCase instance.
-    /// - Returns: A new SetEnableTrialRequestUseCase instance
-    func makeSetEnableTrialRequestUseCase() -> SetEnableTrialRequestUseCase {
-        SetEnableTrialRequestUseCase(gateway: licenseGateway)
-    }
-
-    #if DEBUG
-        /// Creates a new GetMockActiveLicenseUseCase instance (DEBUG builds only).
-        /// - Returns: A new GetMockActiveLicenseUseCase instance
-        func makeGetMockActiveLicenseUseCase() -> GetMockActiveLicenseUseCase {
-            GetMockActiveLicenseUseCase(gateway: licenseGateway)
-        }
-
-        /// Creates a new SetMockActiveLicenseUseCase instance (DEBUG builds only).
-        /// - Returns: A new SetMockActiveLicenseUseCase instance
-        func makeSetMockActiveLicenseUseCase() -> SetMockActiveLicenseUseCase {
-            SetMockActiveLicenseUseCase(gateway: licenseGateway)
-        }
-
-        /// Creates a new GetCheckoutEnvironmentUseCase instance (DEBUG builds only).
-        /// - Returns: A new GetCheckoutEnvironmentUseCase instance
-        func makeGetCheckoutEnvironmentUseCase() -> GetCheckoutEnvironmentUseCase {
-            GetCheckoutEnvironmentUseCase(licenseGateway: licenseGateway)
-        }
-
-        /// Creates a new SetCheckoutEnvironmentUseCase instance (DEBUG builds only).
-        /// - Returns: A new SetCheckoutEnvironmentUseCase instance
-        func makeSetCheckoutEnvironmentUseCase() -> SetCheckoutEnvironmentUseCase {
-            SetCheckoutEnvironmentUseCase(licenseGateway: licenseGateway)
-        }
-    #endif
-
-    /// Creates a new ResetLicenseFeatureFlagsUseCase instance.
-    /// - Returns: A new ResetLicenseFeatureFlagsUseCase instance
-    func makeResetLicenseFeatureFlagsUseCase() -> ResetLicenseFeatureFlagsUseCase {
-        ResetLicenseFeatureFlagsUseCase(gateway: licenseGateway)
-    }
-
-    // MARK: - License Use Cases
-
-    /// Creates a new GetLicenseInfoUseCase instance.
-    /// - Returns: A new GetLicenseInfoUseCase instance
-    func makeGetLicenseInfoUseCase() -> GetLicenseInfoUseCase {
-        GetLicenseInfoUseCase(licenseGateway: licenseGateway)
-    }
-
-    /// Creates a new ActivateLicenseUseCase instance.
-    /// - Returns: A new ActivateLicenseUseCase instance
-    func makeActivateLicenseUseCase() -> ActivateLicenseUseCase {
-        ActivateLicenseUseCase(licenseGateway: licenseGateway)
-    }
-
-    /// Creates a new OpenCheckoutUseCase instance.
-    /// - Returns: A new OpenCheckoutUseCase instance
-    func makeOpenCheckoutUseCase() -> OpenCheckoutUseCase {
-        OpenCheckoutUseCase(licenseGateway: licenseGateway)
-    }
-
-    /// Creates a new DeactivateLicenseUseCase instance.
-    /// - Returns: A new DeactivateLicenseUseCase instance
-    func makeDeactivateLicenseUseCase() -> DeactivateLicenseUseCase {
-        DeactivateLicenseUseCase(licenseGateway: licenseGateway)
-    }
-
-    /// Creates a new SetUserNameUseCase instance.
-    /// - Returns: A new SetUserNameUseCase instance
-    func makeSetUserNameUseCase() -> SetUserNameUseCase {
-        SetUserNameUseCase(licenseGateway: licenseGateway)
-    }
-
-    /// Creates a new SetProfileImageDataUseCase instance.
-    /// - Returns: A new SetProfileImageDataUseCase instance
-    func makeSetProfileImageDataUseCase() -> SetProfileImageDataUseCase {
-        SetProfileImageDataUseCase(licenseGateway: licenseGateway)
-    }
-
-    /// Creates a new HasTrialBeenUsedUseCase instance.
-    /// - Returns: A new HasTrialBeenUsedUseCase instance
-    func makeHasTrialBeenUsedUseCase() -> HasTrialBeenUsedUseCase {
-        HasTrialBeenUsedUseCase(licenseGateway: licenseGateway)
-    }
-
-    // MARK: - Software Update Use Cases
-
-    /// Creates a new GetAutomaticCheckForUpdatesEnabledUseCase instance.
-    /// - Returns: A new GetAutomaticCheckForUpdatesEnabledUseCase instance
-    func makeGetAutomaticCheckForUpdatesEnabledUseCase() -> GetAutomaticCheckForUpdatesEnabledUseCase {
-        GetAutomaticCheckForUpdatesEnabledUseCase(softwareUpdateGateway: softwareUpdateGateway)
-    }
-
-    /// Creates a new SetAutomaticCheckForUpdatesEnabledUseCase instance.
-    /// - Returns: A new SetAutomaticCheckForUpdatesEnabledUseCase instance
-    func makeSetAutomaticCheckForUpdatesEnabledUseCase() -> SetAutomaticCheckForUpdatesEnabledUseCase {
-        SetAutomaticCheckForUpdatesEnabledUseCase(softwareUpdateGateway: softwareUpdateGateway)
-    }
-
-    /// Creates a new GetAutomaticDownloadUpdatesEnabledUseCase instance.
-    /// - Returns: A new GetAutomaticDownloadUpdatesEnabledUseCase instance
-    func makeGetAutomaticDownloadUpdatesEnabledUseCase() -> GetAutomaticDownloadUpdatesEnabledUseCase {
-        GetAutomaticDownloadUpdatesEnabledUseCase(softwareUpdateGateway: softwareUpdateGateway)
-    }
-
-    /// Creates a new SetAutomaticDownloadUpdatesEnabledUseCase instance.
-    /// - Returns: A new SetAutomaticDownloadUpdatesEnabledUseCase instance
-    func makeSetAutomaticDownloadUpdatesEnabledUseCase() -> SetAutomaticDownloadUpdatesEnabledUseCase {
-        SetAutomaticDownloadUpdatesEnabledUseCase(softwareUpdateGateway: softwareUpdateGateway)
-    }
-
-    /// Creates a new GetLastUpdateCheckDateUseCase instance.
-    /// - Returns: A new GetLastUpdateCheckDateUseCase instance
-    func makeGetLastUpdateCheckDateUseCase() -> GetLastUpdateCheckDateUseCase {
-        GetLastUpdateCheckDateUseCase(softwareUpdateGateway: softwareUpdateGateway)
-    }
-
-    /// Creates a new CheckForUpdatesUseCase instance.
-    /// - Returns: A new CheckForUpdatesUseCase instance
-    func makeCheckForUpdatesUseCase() -> CheckForUpdatesUseCase {
-        CheckForUpdatesUseCase(softwareUpdateGateway: softwareUpdateGateway)
-    }
-
-    #if DEBUG
-        /// Creates a new SetFeatureFlagsUseCase instance.
-        /// - Returns: A new SetFeatureFlagsUseCase instance
-        func makeSetFeatureFlagsUseCase() -> SetFeatureFlagsUseCase {
-            SetFeatureFlagsUseCase(gateway: featureFlagsGateway)
-        }
-
-        /// Creates a new DeveloperSettingsViewModel instance.
-        /// - Returns: A new DeveloperSettingsViewModel instance
-        func getDeveloperSettingsViewModel() -> DeveloperSettingsViewModel {
-            developerSettingsViewModel
-        }
-    #endif
 }

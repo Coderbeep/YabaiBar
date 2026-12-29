@@ -75,15 +75,15 @@ public final class AppViewModel: ObservableObject {
     /// in Quick Hide trigger key press state, enabled state, and trigger key setting.
     private func setupReactiveSubscriptions() {
         getQuickHideTriggerKeyPressStateUseCase.execute()
-            .assign(to: \.isQuickHideTriggerKeyPressed, on: self)
+            .sink { [weak self] value in self?.isQuickHideTriggerKeyPressed = value }
             .store(in: &cancellables)
 
         getQuickHideEnabledUseCase.execute()
-            .assign(to: \.isQuickHideEnabled, on: self)
+            .sink { [weak self] value in self?.isQuickHideEnabled = value }
             .store(in: &cancellables)
 
         getQuickHideTriggerKeyUseCase.execute()
-            .assign(to: \.quickHideTriggerKey, on: self)
+            .sink { [weak self] value in self?.quickHideTriggerKey = value }
             .store(in: &cancellables)
     }
 }

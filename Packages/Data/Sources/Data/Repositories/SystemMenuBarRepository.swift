@@ -1,6 +1,9 @@
 // Copyright (c) 2025 AeroSpaceBar by Ronen Druker.
+// Modifications Copyright (c) 2026 Jakub Kubiak.
+// Modified 2026-08-22 by Jakub Kubiak: Detect fullscreen visibility independently per display.
 
 import AppKit
+import ApplicationServices
 import Combine
 import CoreGraphics
 import Domain
@@ -10,14 +13,20 @@ internal import ScreenCaptureKit
 /// Repository for capturing and managing desktop wallpaper dynamically and tracking system menu bar state.
 @MainActor
 public final class SystemMenuBarRepository: SystemMenuBarGateway {
-    /// Publisher that emits wallpaper image updates.
-    private let wallpaperSubject = CurrentValueSubject<NSImage?, Never>(nil)
+    /// Publisher that emits wallpaper strips keyed by `CGDirectDisplayID`.
+    private let wallpaperSubject = CurrentValueSubject<[UInt32: NSImage], Never>([:])
 
     /// Publisher that emits menu bar height updates.
     private let menuBarHeightSubject = CurrentValueSubject<Double, Never>(ConfigurationDefaults.menuBarHeight)
 
     /// Publisher that emits menu bar visibility updates.
     private let menuBarVisibilitySubject = CurrentValueSubject<Bool, Never>(true)
+
+    /// Publisher that emits AeroSpaceBar visibility keyed by `CGDirectDisplayID`.
+    private let menuBarVisibilityByDisplaySubject = CurrentValueSubject<[UInt32: Bool], Never>([:])
+
+    /// Publisher containing displays whose current native macOS Space is fullscreen.
+    private let fullscreenDisplayIDsSubject = CurrentValueSubject<Set<UInt32>, Never>([])
 
     /// Publisher that emits menu bar applications updates.
     private let menuBarAppsSubject = CurrentValueSubject<[MenuBarApp], Never>([])
@@ -28,8 +37,8 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
     /// Publisher that emits Apple Button (Apple menu icon) frame updates.
     private let appleButtonFrameSubject = CurrentValueSubject<CGRect, Never>(.zero)
 
-    /// The last captured wallpaper image data for comparison.
-    private var lastWallpaperData: Data?
+    /// Last captured wallpaper data keyed by display, used to avoid redundant updates.
+    private var lastWallpaperDataByDisplay: [UInt32: Data] = [:]
 
     /// The last known menu bar frame for comparison.
     private var lastMenuBarFrame: CGRect?
@@ -40,11 +49,35 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
     /// The observer for the screens did wake up notification.
     private var screenWakeNotificationObserver: NSObjectProtocol?
 
+    /// Observes native macOS Space transitions, including entering and leaving fullscreen.
+    private var activeSpaceNotificationObserver: NSObjectProtocol?
+
     /// The task for recognizing windows (menu bar detection).
     private var windowRecognitionTask: Task<Void, Never>?
 
     /// The task for capturing wallpaper images.
     private var wallpaperCaptureTask: Task<Void, Never>?
+
+    /// Refreshes native fullscreen state after a Space transition.
+    private var fullscreenStateRefreshTask: Task<Void, Never>?
+
+    /// Display IDs currently showing a native macOS fullscreen Space.
+    private var nativeFullscreenDisplayIDs: Set<UInt32> = []
+
+    /// Display IDs covered by borderless or exclusive application windows.
+    private var coveringApplicationDisplayIDs: Set<UInt32> = []
+
+    /// Rejects one-off or failed WindowServer observations during Space animations.
+    private var nativeFullscreenStateTracker = FullscreenDisplayStateTracker()
+
+    /// Rejects transient full-display frames during application window animations,
+    /// while restoring the bar immediately after a covering window disappears.
+    private var coveringApplicationStateTracker = FullscreenDisplayStateTracker(
+        requiredRemovalConfirmationCount: 1
+    )
+
+    /// Prevents repeated warnings while the private fullscreen query is unavailable.
+    private var isFullscreenQueryFailureLogged = false
 
     /// Use case for accessing show groups setting.
     private let getShowGroupsUseCase: GetShowGroupsUseCase
@@ -80,7 +113,9 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
 
         setupShowGroupsSubscription()
         setupScreenStateObservers()
+        setupActiveSpaceObserver()
         startPeriodicTasks()
+        scheduleFullscreenStateRefresh()
     }
 
     /// Sets up the show groups publisher subscription.
@@ -151,9 +186,8 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
         }
     }
 
-    /// Publisher that emits wallpaper image updates.
-    /// - Returns: A publisher that emits optional NSImage instances when wallpaper changes.
-    public var wallpaperPublisher: AnyPublisher<NSImage?, Never> {
+    /// Publisher that emits display-specific wallpaper strips.
+    public var wallpaperPublisher: AnyPublisher<[UInt32: NSImage], Never> {
         wallpaperSubject.eraseToAnyPublisher()
     }
 
@@ -167,6 +201,14 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
     /// - Returns: A publisher that emits Boolean values indicating menu bar visibility state.
     public var menuBarVisibilityPublisher: AnyPublisher<Bool, Never> {
         menuBarVisibilitySubject.eraseToAnyPublisher()
+    }
+
+    public var menuBarVisibilityByDisplayPublisher: AnyPublisher<[UInt32: Bool], Never> {
+        menuBarVisibilityByDisplaySubject.eraseToAnyPublisher()
+    }
+
+    public var fullscreenDisplayIDsPublisher: AnyPublisher<Set<UInt32>, Never> {
+        fullscreenDisplayIDsSubject.eraseToAnyPublisher()
     }
 
     /// Publisher that emits menu bar applications updates.
@@ -206,6 +248,11 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
 
     /// The action performed periodically to recognize windows and menu bar apps.
     private func recognizeAction() {
+        // Poll the lightweight native Space record as a safety net. Space-change
+        // notifications are normally immediate, but macOS can omit them for an
+        // auxiliary panel that joins every Space.
+        refreshFullscreenState()
+
         let screenWindows = WindowInfo.getOnScreenWindows(excludeDesktopWindows: true)
 
         recognizeSystemMenuBar(windows: screenWindows)
@@ -250,8 +297,97 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.startPeriodicTasks()
+                self?.scheduleFullscreenStateRefresh()
             }
         }
+    }
+
+    /// Observes native fullscreen transitions, which macOS implements as Space changes.
+    private func setupActiveSpaceObserver() {
+        activeSpaceNotificationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.scheduleFullscreenStateRefresh()
+            }
+        }
+    }
+
+    /// Queries macOS repeatedly around a Space transition so the final state is
+    /// captured after the native fullscreen animation has completed.
+    private func scheduleFullscreenStateRefresh() {
+        fullscreenStateRefreshTask?.cancel()
+        fullscreenStateRefreshTask = Task { [weak self] in
+            guard let self else { return }
+
+            refreshFullscreenState()
+            // Sequential intervals produce checkpoints at approximately
+            // 100, 250, 500, 900, and 1,500 milliseconds after notification.
+            for interval in [
+                Duration.milliseconds(100),
+                .milliseconds(150),
+                .milliseconds(250),
+                .milliseconds(400),
+                .milliseconds(600)
+            ] {
+                try? await Task.sleep(for: interval)
+                guard !Task.isCancelled else { return }
+
+                refreshFullscreenState()
+            }
+        }
+    }
+
+    /// Updates per-display state from the active native macOS Space type.
+    private func refreshFullscreenState() {
+        let observation = MacOSFullscreenSpaceDetector.fullscreenDisplayIDs(screens: NSScreen.screens)
+
+        guard observation != nil else {
+            _ = nativeFullscreenStateTracker.observe(nil)
+
+            if !isFullscreenQueryFailureLogged {
+                isFullscreenQueryFailureLogged = true
+                Logger.warning(
+                    "Native fullscreen display query failed; preserving the last confirmed state",
+                    category: Logger.userInterface
+                )
+            }
+            return
+        }
+
+        isFullscreenQueryFailureLogged = false
+
+        guard let displayIDs = nativeFullscreenStateTracker.observe(observation) else {
+            return
+        }
+
+        if displayIDs != nativeFullscreenDisplayIDs {
+            nativeFullscreenDisplayIDs = displayIDs
+            publishEffectiveFullscreenState()
+        }
+    }
+
+    /// Publishes the union of native fullscreen Spaces and full-display application
+    /// windows. The latter covers games that hide the system menu bar without creating
+    /// a native macOS fullscreen Space.
+    private func publishEffectiveFullscreenState() {
+        let effectiveDisplayIDs = nativeFullscreenDisplayIDs.union(coveringApplicationDisplayIDs)
+        guard effectiveDisplayIDs != fullscreenDisplayIDsSubject.value else { return }
+
+        fullscreenDisplayIDsSubject.send(effectiveDisplayIDs)
+        Logger.info(
+            "Effective fullscreen display state changed",
+            category: Logger.userInterface,
+            metadata: [
+                "displayIDs": effectiveDisplayIDs.sorted().map(String.init).joined(separator: ","),
+                "nativeDisplayIDs": nativeFullscreenDisplayIDs.sorted().map(String.init).joined(separator: ","),
+                "coveringApplicationDisplayIDs": coveringApplicationDisplayIDs.sorted()
+                    .map(String.init)
+                    .joined(separator: ",")
+            ]
+        )
     }
 
     /// Stops the periodic tasks for window recognition and wallpaper capture.
@@ -268,9 +404,69 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
     /// performing expensive wallpaper capture operations.
     /// - Parameter windows: The current list of on-screen windows.
     private func recognizeSystemMenuBar(windows: [WindowInfo]) {
-        // Find the menu bar window
+        let displays = NSScreen.screens.compactMap { screen -> DisplayVisibilitySnapshot? in
+            guard
+                let screenNumber = screen.deviceDescription[
+                    NSDeviceDescriptionKey("NSScreenNumber")
+                ] as? NSNumber
+            else {
+                return nil
+            }
+
+            let displayID = screenNumber.uint32Value
+            return DisplayVisibilitySnapshot(id: displayID, bounds: CGDisplayBounds(displayID))
+        }
+        let windowSnapshots = windows.map { window in
+            let isFullDisplayCandidate = displays.contains { display in
+                let tolerance: CGFloat = 2
+                return window.frame.minX <= display.bounds.minX + tolerance &&
+                    window.frame.minY <= display.bounds.minY + tolerance &&
+                    window.frame.maxX >= display.bounds.maxX - tolerance &&
+                    window.frame.maxY >= display.bounds.maxY - tolerance
+            }
+            let accessibilityState = isFullDisplayCandidate ? window.accessibilityWindowState : nil
+
+            return DisplayWindowSnapshot(
+                frame: window.frame,
+                title: window.title,
+                layer: window.layer,
+                ownerName: window.ownerName,
+                ownerBundleIdentifier: window.owningApplication?.bundleIdentifier,
+                ownerApplicationCategory: isFullDisplayCandidate ? window.ownerApplicationCategory : nil,
+                accessibilitySubrole: accessibilityState?.subrole,
+                accessibilityFullscreen: accessibilityState?.isFullscreen,
+                isOnScreen: window.isOnScreen
+            )
+        }
+        let coveringObservation = DisplayBarVisibilityDetector.fullscreenApplicationDisplayIDs(
+            displays: displays,
+            windows: windowSnapshots
+        )
+        if
+            let confirmedDisplayIDs = coveringApplicationStateTracker.observe(coveringObservation),
+            confirmedDisplayIDs != coveringApplicationDisplayIDs
+        {
+            coveringApplicationDisplayIDs = confirmedDisplayIDs
+            publishEffectiveFullscreenState()
+        }
+
+        let visibilityByDisplay = DisplayBarVisibilityDetector.visibilityByDisplay(
+            displays: displays,
+            windows: windowSnapshots,
+            fullscreenDisplayIDs: fullscreenDisplayIDsSubject.value
+        )
+
+        if visibilityByDisplay != menuBarVisibilityByDisplaySubject.value {
+            Logger.debug(
+                "Per-display menu bar visibility changed: \(visibilityByDisplay)",
+                category: Logger.userInterface
+            )
+            menuBarVisibilityByDisplaySubject.send(visibilityByDisplay)
+        }
+
+        // Retain the legacy main-display state for groups and older consumers.
         let menuBarWindow = findSystemMenuBarWindow(windows: windows)
-        let isMenuBarVisible = menuBarWindow != nil
+        let isMenuBarVisible = visibilityByDisplay[CGMainDisplayID()] ?? (menuBarWindow != nil)
 
         // Update menu bar visibility if it has changed
         if isMenuBarVisible != menuBarVisibilitySubject.value {
@@ -325,147 +521,72 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
     /// This resource-intensive method runs less frequently to capture and update
     /// the wallpaper image when the menu bar is visible.
     private func captureWallpaperImage() {
-        // Find the menu bar window to get its frame for clipping
-        guard let menuBarFrame = lastMenuBarFrame else {
-            Logger.warning("Menu bar is hidden, skipping wallpaper capture", category: Logger.userInterface)
-            return
-        }
-
         checkAndRequestPermissionsIfNeeded()
 
-        // Use ScreenCaptureKit on macOS 15+ for better performance and future compatibility
-        if #available(macOS 15.0, *), screenCapturePermissionGrantedSubject.value {
-            Task {
-                await captureWallpaperUsingScreenCaptureKit(menuBarFrame: menuBarFrame)
-            }
-        } else {
-            captureWallpaperUsingLegacyAPI(menuBarFrame: menuBarFrame)
-        }
+        // Capturing Dock's wallpaper window directly is both display-specific and
+        // independent of the windows currently covering each desktop.
+        captureWallpaperUsingLegacyAPI()
     }
 
-    /// Captures wallpaper using the modern ScreenCaptureKit API (macOS 15+).
-    /// This captures the menu bar region including wallpaper and visual effects,
-    /// but excludes the menu bar UI and AeroSpaceBar app windows.
-    /// - Parameter menuBarFrame: The menu bar frame to use for clipping the capture area.
-    @available(macOS 15.0, *)
-    private func captureWallpaperUsingScreenCaptureKit(menuBarFrame: CGRect) async {
-        // Capture the image in a nonisolated context
-        let result = await Task<NSImage?, Never>.detached {
-            do {
-                // Get shareable content to access displays and windows
-                let content = try await SCShareableContent.current
+    /// Captures the top-left half of every display's own Dock wallpaper window.
+    private func captureWallpaperUsingLegacyAPI() {
+        let windows = WindowInfo.getOnScreenWindows()
+        var wallpapers: [UInt32: NSImage] = [:]
+        var wallpaperData: [UInt32: Data] = [:]
 
-                // Find the main display
-                guard
-                    let mainDisplay = content.displays.first(where: { display in
-                        display.displayID == CGMainDisplayID()
-                    })
-                else {
-                    Logger.warning("Main display not found in shareable content", category: Logger.config)
-                    return nil as NSImage?
-                }
+        for screen in NSScreen.screens {
+            guard
+                let screenNumber = screen.deviceDescription[
+                    NSDeviceDescriptionKey("NSScreenNumber")
+                ] as? NSNumber
+            else {
+                continue
+            }
 
-                // Find windows to exclude from capture
-                let windowsToExclude = content.windows.filter { window in
-                    // Exclude Window Server's Menubar window
-                    let isMenuBarWindow = window.title == "Menubar"
+            let displayID = screenNumber.uint32Value
+            let displayBounds = CGDisplayBounds(displayID)
+            let captureHeight = screen.safeAreaInsets.top > 0
+                ? max(menuBarHeightSubject.value, Double(screen.safeAreaInsets.top))
+                : min(menuBarHeightSubject.value, 30)
+            let captureBounds = CGRect(
+                x: displayBounds.minX + ConfigurationDefaults.menuBarHorizontalPadding,
+                y: displayBounds.minY,
+                width: (displayBounds.width / 2) - ConfigurationDefaults.menuBarHorizontalPadding,
+                height: captureHeight
+            )
 
-                    // Exclude AeroSpaceBar app windows
-                    let isAeroSpaceBarWindow = window.owningApplication?.bundleIdentifier == "com.rdrkr.AeroSpaceBar"
-
-                    return isAeroSpaceBarWindow || isMenuBarWindow
-                }
-
-                // Configure the capture to capture the menu bar region
-                let configuration = SCStreamConfiguration()
-                configuration.width = Int(menuBarFrame.width)
-                configuration.height = Int(menuBarFrame.height)
-                configuration.sourceRect = menuBarFrame
-                configuration.showsCursor = false
-                configuration.capturesAudio = false
-
-                // Create a content filter that captures the display region excluding specified windows
-                // This will include wallpaper and visual effects, but not the menu bar UI itself
-                let contentFilter = SCContentFilter(display: mainDisplay, excludingWindows: windowsToExclude)
-
-                // Capture the display region
-                let cgImage = try await SCScreenshotManager.captureImage(
-                    contentFilter: contentFilter,
-                    configuration: configuration
+            guard
+                let wallpaperWindow = findDesktopWallpaperWindow(on: displayBounds, windows: windows),
+                let cgImage = ScreenCapture.captureWindow(
+                    wallpaperWindow.windowID,
+                    screenBounds: captureBounds,
+                    option: [.nominalResolution]
                 )
-
-                // Save PNG to Downloads folder - Useful for debugging
-                // if let image = nsImage.pngData {
-                //     await MainActor.run {
-                //         self.savePNGToDownloads(image)
-                //     }
-                // }
-
-                // Convert to NSImage
-                return NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
-            } catch {
+            else {
                 Logger.warning(
-                    "Failed to capture wallpaper using ScreenCaptureKit: \(error.localizedDescription)",
+                    "Failed to capture wallpaper for display \(displayID)",
                     category: Logger.config
                 )
-                return nil
+                continue
             }
-        }
-        .value
 
-        // Update state on the main actor
-        await MainActor.run {
-            if let nsImage = result {
-                // Check if this is different from the last captured image
-                if let pngData = nsImage.pngData, pngData != self.lastWallpaperData {
-                    self.lastWallpaperData = pngData
-                    self.wallpaperSubject.send(nsImage)
-                    Logger.debug("Wallpaper captured and updated (ScreenCaptureKit)", category: Logger.config)
-
-                    // Save PNG to Downloads folder - Useful for debugging
-                    // self.savePNGToDownloads(pngData)
-                }
-            } else {
-                // Fall back to legacy API on error
-                self.captureWallpaperUsingLegacyAPI(menuBarFrame: menuBarFrame)
-            }
-        }
-    }
-
-    /// Captures wallpaper using the legacy CGWindowList API (macOS 14 and below).
-    /// This captures the menu bar region including wallpaper and visual effects,
-    /// but excludes the menu bar UI and AeroSpaceBar app windows.
-    /// - Parameter menuBarFrame: The menu bar frame to use for clipping the capture area.
-    private func captureWallpaperUsingLegacyAPI(menuBarFrame: CGRect) {
-        // Find the wallpaper window for the main display
-        guard let wallpaperWindow = findDesktopWallpaperWindow() else {
-            Logger.info("No wallpaper window found", category: Logger.config)
-            return
+            let image = NSImage(
+                cgImage: cgImage,
+                size: NSSize(width: captureBounds.width, height: captureBounds.height)
+            )
+            wallpapers[displayID] = image
+            wallpaperData[displayID] = image.pngData
         }
 
-        // Capture the wallpaper window clipped to menu bar area
-        let capturedImage = ScreenCapture.captureWindow(
-            wallpaperWindow.windowID,
-            screenBounds: menuBarFrame,
-            option: [.nominalResolution]
+        guard !wallpapers.isEmpty, wallpaperData != lastWallpaperDataByDisplay else { return }
+
+        lastWallpaperDataByDisplay = wallpaperData
+        wallpaperSubject.send(wallpapers)
+        Logger.info(
+            "Display wallpapers captured and updated",
+            category: Logger.config,
+            metadata: ["displayIDs": wallpapers.keys.sorted().map(String.init).joined(separator: ",")]
         )
-
-        // Convert CGImage to NSImage
-        if let cgImage = capturedImage {
-            let nsImage = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
-
-            // Check if this is different from the last captured image
-            if let pngData = nsImage.pngData, pngData != lastWallpaperData {
-                lastWallpaperData = pngData
-                wallpaperSubject.send(nsImage)
-                Logger.info("Wallpaper captured and updated", category: Logger.config)
-
-                // Save PNG to Downloads folder - Useful for debugging
-                // savePNGToDownloads(pngData)
-            }
-        } else {
-            Logger.warning("Failed to capture wallpaper image", category: Logger.config)
-        }
     }
 
     /// Saves PNG data to the Downloads folder with a timestamped filename.
@@ -507,18 +628,12 @@ public final class SystemMenuBarRepository: SystemMenuBarGateway {
         }
     }
 
-    /// Finds the desktop wallpaper window for the main display.
-    /// - Returns: The wallpaper window info, or nil if not found
-    private func findDesktopWallpaperWindow() -> WindowInfo? {
-        let windows = WindowInfo.getOnScreenWindows()
+    /// Finds the Dock wallpaper window belonging to a particular display.
+    private func findDesktopWallpaperWindow(on displayBounds: CGRect, windows: [WindowInfo]) -> WindowInfo? {
         return windows.first { window in
-            // Wallpaper window criteria:
-            // - Belongs to the Dock process
-            // - Has a title that starts with "Wallpaper"
-            // - Is within the main display bounds
             window.owningApplication?.bundleIdentifier == "com.apple.dock" &&
                 window.title?.hasPrefix("Wallpaper") == true &&
-                CGDisplayBounds(CGMainDisplayID()).contains(window.frame)
+                displayBounds.contains(CGPoint(x: window.frame.midX, y: window.frame.midY))
         }
     }
 
@@ -593,6 +708,77 @@ private struct WindowInfo {
     /// - Returns: The NSRunningApplication instance for the window owner, or nil if not found.
     var owningApplication: NSRunningApplication? {
         NSRunningApplication(processIdentifier: ownerPID)
+    }
+
+    /// App Store category declared by the owning application, if any.
+    var ownerApplicationCategory: String? {
+        guard
+            let bundleURL = owningApplication?.bundleURL,
+            let bundle = Bundle(url: bundleURL)
+        else {
+            return nil
+        }
+
+        return bundle.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
+    }
+
+    /// Fullscreen state exposed by Accessibility for an ordinary application
+    /// window. Exclusive games often expose no matching AX window, in which case
+    /// callers can retain their frame-based fallback.
+    var accessibilityWindowState: AccessibilityWindowState? {
+        // Reading another app's AX hierarchy can trigger a system permission
+        // prompt. Use it only when the user has already granted that permission;
+        // category/native-Space fallbacks handle the untrusted case.
+        guard AXIsProcessTrusted() else { return nil }
+
+        let applicationElement = AXUIElementCreateApplication(ownerPID)
+        var windowsValue: CFTypeRef?
+        guard
+            unsafe AXUIElementCopyAttributeValue(
+                applicationElement,
+                kAXWindowsAttribute as CFString,
+                &windowsValue
+            ) == .success,
+            let accessibilityWindows = windowsValue as? [AXUIElement]
+        else {
+            return nil
+        }
+
+        let matchingWindow = accessibilityWindows.first { accessibilityWindow in
+            var titleValue: CFTypeRef?
+            guard
+                unsafe AXUIElementCopyAttributeValue(
+                    accessibilityWindow,
+                    kAXTitleAttribute as CFString,
+                    &titleValue
+                ) == .success
+            else {
+                return false
+            }
+
+            return (titleValue as? String) == title
+        } ?? (accessibilityWindows.count == 1 ? accessibilityWindows.first : nil)
+
+        guard let matchingWindow else { return nil }
+
+        var subroleValue: CFTypeRef?
+        _ = unsafe AXUIElementCopyAttributeValue(
+            matchingWindow,
+            kAXSubroleAttribute as CFString,
+            &subroleValue
+        )
+
+        var fullscreenValue: CFTypeRef?
+        let fullscreenResult = unsafe AXUIElementCopyAttributeValue(
+            matchingWindow,
+            "AXFullScreen" as CFString,
+            &fullscreenValue
+        )
+
+        return AccessibilityWindowState(
+            subrole: subroleValue as? String,
+            isFullscreen: fullscreenResult == .success ? (fullscreenValue as? NSNumber)?.boolValue : nil
+        )
     }
 
     /// A Boolean value that indicates whether the window is on screen.
@@ -676,6 +862,12 @@ private struct WindowInfo {
         ownerName = dictionary[kCGWindowOwnerName] as? String
         isOnScreen = dictionary[kCGWindowIsOnscreen] as? Bool ?? false
     }
+}
+
+/// Accessibility metadata used to distinguish maximized windows from fullscreen.
+private struct AccessibilityWindowState {
+    let subrole: String?
+    let isFullscreen: Bool?
 }
 
 /// A namespace for screen capture operations.

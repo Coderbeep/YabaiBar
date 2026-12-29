@@ -11,29 +11,54 @@ struct WallpaperBackgroundView: View {
     /// The wallpaper image to display
     let wallpaper: NSImage
 
-    // MARK: - Computed Properties
+    /// Exact dimensions of this display's menu-bar panel.
+    let width: Double
+    let height: Double
 
-    private var screenWidth: Double {
-        wallpaper.size.width
+    /// Gradually hands the captured wallpaper back to the native menu-bar
+    /// material instead of exposing a hard vertical edge at half-screen.
+    private var trailingBlendStart: Double {
+        let blendWidth = min(160, max(80, width * 0.08))
+        return max(0, (width - blendWidth) / width)
     }
 
-    private var screenHeight: Double {
-        wallpaper.size.height
+    /// Softens only the very bottom edge into the system menu bar. Keeping the
+    /// opaque region deep enough prevents native application menus showing through.
+    private var bottomBlendStart: Double {
+        let blendHeight = min(8, height * 0.25)
+        return max(0, (height - blendHeight) / height)
     }
 
     // MARK: - Body
 
     var body: some View {
         Image(nsImage: wallpaper)
-            .frame(
-                width: (screenWidth / 2) - ConfigurationDefaults.menuBarHorizontalPadding,
-                height: screenHeight
-            )
-            .offset(
-                x: (screenWidth / 4) - (ConfigurationDefaults.menuBarHorizontalPadding / 2),
-                y: 0
-            )
+            .resizable()
+            .aspectRatio(contentMode: .fill)
+            .frame(width: width, height: height)
             .clipped()
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .white, location: 0),
+                        .init(color: .white, location: trailingBlendStart),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            }
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .white, location: 0),
+                        .init(color: .white, location: bottomBlendStart),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
             .tag("spaces-wallpaper-background")
     }
 }
@@ -42,7 +67,9 @@ struct WallpaperBackgroundView: View {
     // swiftlint:disable object_literal
     if let wallpaper = NSImage(named: "AppIcon") {
         WallpaperBackgroundView(
-            wallpaper: wallpaper
+            wallpaper: wallpaper,
+            width: 900,
+            height: ConfigurationDefaults.menuBarHeight
         )
         .padding()
     } else {

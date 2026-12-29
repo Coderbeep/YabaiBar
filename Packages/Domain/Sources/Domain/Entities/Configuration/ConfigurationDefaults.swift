@@ -22,7 +22,7 @@ public enum ConfigurationDefaults {
 
     /// Default configuration file path.
     public static var configFilePath: String {
-        NSHomeDirectory() + "/.config/aerospacebar/aerospacebar.toml"
+        NSHomeDirectory() + "/.config/yabaibar/yabaibar.toml"
     }
 
     /// Whether to focus a window when clicking on it.

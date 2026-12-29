@@ -20,9 +20,9 @@ public final class GetWallpaperUseCase {
         self.systemMenuBarGateway = systemMenuBarGateway
     }
 
-    /// Returns a publisher that emits updates to the wallpaper image.
-    /// - Returns: A publisher that emits wallpaper image updates
-    public func execute() -> AnyPublisher<NSImage?, Never> {
+    /// Returns a publisher that emits display-specific wallpaper updates.
+    /// - Returns: A publisher keyed by `CGDirectDisplayID`
+    public func execute() -> AnyPublisher<[UInt32: NSImage], Never> {
         systemMenuBarGateway.wallpaperPublisher
     }
 }
