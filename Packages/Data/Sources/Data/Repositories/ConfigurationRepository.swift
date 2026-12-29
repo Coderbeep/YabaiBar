@@ -48,10 +48,8 @@ public final class ConfigurationRepository: ConfigurationGateway {
         ConfigurationDefaults.showWindowTitles
     )
 
-    /// Subject for yabai path.
-    private let yabaiPathSubject = CurrentValueSubject<String, Never>(
-        ""
-    )
+    /// Current executable path, updated when the configuration file is loaded.
+    public private(set) var yabaiPath = "/opt/homebrew/bin/yabai"
 
     /// Subject for config file path.
     private let configFilePathSubject = CurrentValueSubject<String, Never>(
@@ -203,10 +201,6 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     public var showWindowTitlesPublisher: AnyPublisher<Bool, Never> {
         showWindowTitlesSubject.eraseToAnyPublisher()
-    }
-
-    public var yabaiPathPublisher: AnyPublisher<String, Never> {
-        yabaiPathSubject.eraseToAnyPublisher()
     }
 
     public var focusWindowOnClickPublisher: AnyPublisher<Bool, Never> {
@@ -365,7 +359,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
         get {
             GeneralSettings<RequiredMode>(
                 showWindowTitles: showWindowTitlesSubject.value,
-                yabaiPath: yabaiPathSubject.value,
+                yabaiPath: yabaiPath,
                 themeMode: themeModeSubject.value,
                 themePresetColorProperties: themePresetColorPropertiesSubject.value,
                 themePresetGeometricProperties: themePresetGeometricPropertiesSubject.value,
@@ -475,7 +469,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
     /// Initializer for the configuration gateway.
     public init() {
-        yabaiPathSubject.send(resolveYabaiPath())
+        yabaiPath = resolveYabaiPath()
         loadApplicationSettings()
 
         // Setup file monitoring
@@ -589,7 +583,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
             return
         }
 
-        yabaiPathSubject.send(resolvedPath)
+        yabaiPath = resolvedPath
     }
 
     /// Sets whether to focus window on click and emits update.
@@ -1061,7 +1055,7 @@ public final class ConfigurationRepository: ConfigurationGateway {
 
         setConfigFilePath(ConfigurationDefaults.configFilePath)
         setHasAskedForScreenCapturePermissions(false)
-        yabaiPathSubject.send(resolveYabaiPath())
+        yabaiPath = resolveYabaiPath()
         showWindowTitlesSubject.send(ConfigurationDefaults.showWindowTitles)
         focusWindowOnClickSubject.send(ConfigurationDefaults.focusWindowOnClick)
         showEmptySpacesSubject.send(ConfigurationDefaults.showEmptySpaces)

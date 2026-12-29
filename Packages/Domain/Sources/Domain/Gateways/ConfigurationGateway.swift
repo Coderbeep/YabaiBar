@@ -17,8 +17,8 @@ public protocol ConfigurationGateway {
     /// Publisher that emits show window titles updates.
     var showWindowTitlesPublisher: AnyPublisher<Bool, Never> { get }
 
-    /// Publisher that emits yabai path updates.
-    var yabaiPathPublisher: AnyPublisher<String, Never> { get }
+    /// Current validated or auto-detected yabai executable path.
+    var yabaiPath: String { get }
 
     /// Publisher that emits focus window on click updates.
     var focusWindowOnClickPublisher: AnyPublisher<Bool, Never> { get }

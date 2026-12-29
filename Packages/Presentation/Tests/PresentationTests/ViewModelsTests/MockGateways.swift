@@ -132,7 +132,6 @@ final class MockSystemMenuBarGateway: SystemMenuBarGateway {
 final class MockConfigurationGateway: ConfigurationGateway {
     // Publishers
     private let showWindowTitlesSubject = CurrentValueSubject<Bool, Never>(true)
-    private let yabaiPathSubject = CurrentValueSubject<String, Never>("/usr/local/bin/yabai")
     private let focusWindowOnClickSubject = CurrentValueSubject<Bool, Never>(false)
     private let showEmptySpacesSubject = CurrentValueSubject<Bool, Never>(true)
     private let hiddenSpacesSubject = CurrentValueSubject<[String], Never>([])
@@ -202,9 +201,7 @@ final class MockConfigurationGateway: ConfigurationGateway {
         showWindowTitlesSubject.eraseToAnyPublisher()
     }
 
-    var yabaiPathPublisher: AnyPublisher<String, Never> {
-        yabaiPathSubject.eraseToAnyPublisher()
-    }
+    var yabaiPath = "/opt/homebrew/bin/yabai"
 
     var focusWindowOnClickPublisher: AnyPublisher<Bool, Never> {
         focusWindowOnClickSubject.eraseToAnyPublisher()

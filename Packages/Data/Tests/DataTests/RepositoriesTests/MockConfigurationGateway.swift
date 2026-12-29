@@ -53,7 +53,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
     // MARK: - Configurable Values
 
     public var showWindowTitlesToEmit: Bool = false
-    public var yabaiPathToEmit: String = "/opt/homebrew/bin/yabai"
     public var focusWindowOnClickToEmit: Bool = true
     public var showEmptySpacesToEmit: Bool = false
     public var hiddenSpacesToEmit: [String] = []
@@ -90,7 +89,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
     // MARK: - Subjects
 
     private let showWindowTitlesSubject: CurrentValueSubject<Bool, Never>
-    private let yabaiPathSubject: CurrentValueSubject<String, Never>
     private let focusWindowOnClickSubject: CurrentValueSubject<Bool, Never>
     private let showEmptySpacesSubject: CurrentValueSubject<Bool, Never>
     private let hiddenSpacesSubject: CurrentValueSubject<[String], Never>
@@ -128,7 +126,6 @@ public final class MockConfigurationGateway: ConfigurationGateway {
 
     public init() {
         showWindowTitlesSubject = CurrentValueSubject(showWindowTitlesToEmit)
-        yabaiPathSubject = CurrentValueSubject(yabaiPathToEmit)
         focusWindowOnClickSubject = CurrentValueSubject(focusWindowOnClickToEmit)
         showEmptySpacesSubject = CurrentValueSubject(showEmptySpacesToEmit)
         hiddenSpacesSubject = CurrentValueSubject(hiddenSpacesToEmit)
@@ -169,9 +166,7 @@ public final class MockConfigurationGateway: ConfigurationGateway {
         showWindowTitlesSubject.eraseToAnyPublisher()
     }
 
-    public var yabaiPathPublisher: AnyPublisher<String, Never> {
-        yabaiPathSubject.eraseToAnyPublisher()
-    }
+    public var yabaiPath = "/opt/homebrew/bin/yabai"
 
     public var focusWindowOnClickPublisher: AnyPublisher<Bool, Never> {
         focusWindowOnClickSubject.eraseToAnyPublisher()

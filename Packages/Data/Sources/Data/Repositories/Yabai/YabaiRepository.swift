@@ -16,7 +16,10 @@ public final class YabaiRepository: SpacesGateway {
     private let iconCache: IconCacheProtocol
     private let configurationGateway: ConfigurationGateway
     private let commandExecutor: CommandExecutorProtocol
-    private let client: YabaiCLIClient
+    /// Each operation takes one snapshot, including after an asynchronous TOML reload.
+    private var client: YabaiCLIClient {
+        YabaiCLIClient(executablePath: configurationGateway.yabaiPath)
+    }
 
     private var spacesColorProperties: [ColorProperties]
     private var reconciliationTask: Task<Void, Never>?
@@ -49,7 +52,6 @@ public final class YabaiRepository: SpacesGateway {
         self.iconCache = iconCache
         self.configurationGateway = configurationGateway
         self.commandExecutor = commandExecutor
-        client = YabaiCLIClient(executablePath: configurationGateway.yabaiPathPublisher.blockingFirst())
         spacesColorProperties = configurationGateway.spacesColorPropertiesPublisher.blockingFirst()
 
         observeAppearanceConfiguration()
